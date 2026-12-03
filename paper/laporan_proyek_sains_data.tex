@@ -18,12 +18,14 @@
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric}
 \usepackage{enumitem}
 \usepackage{caption}
-\graphicspath{{results/figures/}{../results/figures/}}
+\usepackage{etoolbox}
+\usepackage{xurl}
+\graphicspath{{results/figures/}{../results/figures/}{results/}{../results/}}
 \usepackage[hidelinks,colorlinks=true,linkcolor=black,urlcolor=black,citecolor=black]{hyperref}
 
 \definecolor{codebg}{RGB}{246, 248, 250}
 
-% Penamaan Bahasa Indonesia untuk Daftar Isi, Bab, Tabel, Gambar, dan Pustaka
+% Penamaan Bahasa Indonesia standar akademik
 \renewcommand{\contentsname}{DAFTAR ISI}
 \renewcommand{\listfigurename}{DAFTAR GAMBAR}
 \renewcommand{\listtablename}{DAFTAR TABEL}
@@ -33,26 +35,25 @@
 \renewcommand{\chaptername}{BAB}
 \renewcommand{\appendixname}{LAMPIRAN}
 
-% Penomoran Bab pakai Angka Romawi (BAB I .. BAB V), Subbab & Gambar/Tabel pakai Angka Arab
+% Penomoran Bab pakai Angka Romawi, subbab & gambar/tabel pakai angka bab-urutan
 \renewcommand{\thechapter}{\Roman{chapter}}
 \renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
 \renewcommand{\thesubsection}{\arabic{chapter}.\arabic{section}.\arabic{subsection}}
 \renewcommand{\thefigure}{\arabic{chapter}.\arabic{figure}}
 \renewcommand{\thetable}{\arabic{chapter}.\arabic{table}}
 
-% Lebarkan ruang nomor bab Romawi di Daftar Isi agar "III" tidak menempel ke judul
-\usepackage{etoolbox}
+% Lebarkan ruang nomor bab Romawi di Daftar Isi agar tidak menempel ke judul
 \makeatletter
-\patchcmd{\l@chapter}{1.5em}{2.3em}{}{}
+\patchcmd{\l@chapter}{1.5em}{2.5em}{}{}
 \makeatother
 
-% Tipe kolom tabel rata kiri / tengah agar tidak terjadi spasi renggang antar kata
+% Kolom tabel rata kiri / tengah agar tidak terjadi spasi renggang antar kata
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
-\renewcommand{\arraystretch}{1.28}
+\renewcommand{\arraystretch}{1.26}
 \captionsetup{skip=6pt,labelfont=bf}
 
-% Gaya Judul Bab dan Subbab (teks hitam penuh, judul bab & daftar isi rata tengah)
+% Gaya Judul Bab (teks hitam penuh, seluruh judul bab & daftar isi rata tengah)
 \titleformat{\chapter}[display]
   {\normalfont\Large\bfseries\color{black}\filcenter}
   {\chaptertitlename\ \thechapter}{10pt}{\huge\MakeUppercase}
@@ -65,7 +66,7 @@
   {\normalfont\large\bfseries\color{black}}
   {\thesubsection}{0.9em}{}
 
-% Tanpa Header dan Tanpa Footer pada seluruh halaman (termasuk halaman pembuka bab)
+% Tanpa Header dan Tanpa Footer pada seluruh halaman
 \pagestyle{empty}
 \fancypagestyle{plain}{
   \fancyhf{}
@@ -100,17 +101,22 @@
 % ==================== HALAMAN JUDUL ====================
 \begin{titlepage}
     \centering
-    \vspace*{2.2cm}
+    \vspace*{2.0cm}
     {\LARGE\bfseries Laporan Proyek Sains Data\par}
-    \vspace{1.2cm}
-    {\large Automasi Pipeline Streaming dan Peramalan Multi-Step Muka Air\\
+    \vspace{1.0cm}
+    {\large\bfseries Automasi Pipeline Streaming dan Peramalan Multi-Step Muka Air\\
     Pintu Air Manggarai Menggunakan LightGBM dan Explainable AI\par}
-    \vspace{3.0cm}
+    \vspace{0.7cm}
+    {\normalsize Studi Rekayasa Sistem dan Evaluasi Empiris Berbasis Simulator Hidrograf\\
+    Daerah Aliran Sungai Ciliwung (Hulu--Hilir)\par}
+    \vspace{2.6cm}
     {\bfseries Disusun Oleh:\par}
     \vspace{0.5cm}
     Desman Velius Halawa (123450114)\\[0.3em]
     Vania Claresta (123450029)\\[0.3em]
     Zahra Putri Salsabilla (123450026)\par
+    \vspace{2.0cm}
+    {\normalsize Mata Kuliah Proyek Sains Data\par}
     \vfill
     {\bfseries Program Studi Sains Data\\
     Fakultas Sains\\
@@ -118,7 +124,16 @@
     2026\par}
 \end{titlepage}
 
+% ==================== ABSTRAK ====================
+\chapter*{ABSTRAK}
+\addcontentsline{toc}{chapter}{Abstrak}
+Peringatan dini banjir kiriman di Pintu Air Manggarai membutuhkan proyeksi tinggi muka air (TMA) beberapa jam sebelum gelombang aliran dari Bendung Katulampa dan Pos Pantau Depok tiba di hilir. Penelitian ini merancang dan mengaudit sebuah \textit{pipeline} pemantauan \textit{streaming} ujung ke ujung yang menggabungkan ekstraksi 31 fitur \textit{spatio-temporal lag} bersama peramalan \textit{direct multi-step} ($t+1$, $t+3$, dan $t+6$ jam) berbasis LightGBM, atribusi TreeSHAP, basis data SQLite atomik, serta antarmuka FastAPI--WebSocket. Pengujian utama dijalankan pada dataset simulasi hidrograf DAS Ciliwung selama 182 hari tahun kabisat (1 Januari--30 Juni 2024; 4.368 jam) dengan protokol evaluasi bebas kebocoran: imputasi kausal berbasis \textit{forward-fill}, pengecualian target hasil imputasi pada skor validasi/uji, dan \textit{purge gap} 6 jam di seluruh pemisahan data maupun 5-Fold \textit{TimeSeriesSplit}. Hasil analisis korelasi silang \textit{pre-whitened} ($\Delta H$) mengonfirmasi jeda perambatan utama $+3$ jam (Katulampa$\to$Depok, $r=0{,}659$), $+4$ jam (Depok$\to$Manggarai, $r=0{,}747$), dan $+7$ jam (Katulampa$\to$Manggarai, $r=0{,}502$) di atas pita signifikansi Bartlett $\pm 0{,}030$. Pada data uji \textit{hold-out} ($n=862$ observasi target asli), Direct LightGBM mencatat $\text{RMSE} = 5{,}44\text{ cm}$ ($t+1$), $5{,}40\text{ cm}$ ($t+3$), dan $6{,}72\text{ cm}$ ($t+6$; $R^2=0{,}9048$; $\text{KGE}=0{,}9380$), unggul jauh atas \textit{Persistence Baseline} ($\text{RMSE}=25{,}39\text{ cm}$; uji Diebold--Mariano HLN $p<0{,}0001$). Sebaliknya, pada simulator utama yang bersifat aditif-linier, \textit{Tuned Ridge} mencatat $\text{RMSE}=6{,}52\text{ cm}$ di $t+6$---sedikit lebih baik dari Direct LightGBM ($p=8{,}6\times 10^{-5}$) dan sangat dekat dengan batas derau teoretis simulator ($\sigma_{t+6}=6{,}53\text{ cm}$). Di sisi lain, kelemahan ekstrapolasi model pohon murni terungkap pada Lipatan-1 validasi silang ($775{,}17\text{ cm}$ vs aktual $851{,}10\text{ cm}$) dan teratasi oleh skema \textit{Hybrid Ridge+LightGBM} ($\text{RMSE}$ Lipatan-1 turun dari $11{,}07$ menjadi $6{,}98\text{ cm}$). Pada uji stres skenario hidrologi non-linear dengan puncak ekstrem Siaga 1 ($>950\text{ cm}$), Direct LightGBM ($8{,}47\text{ cm}$) dan Hybrid ($8{,}49\text{ cm}$) melampaui Tuned Ridge ($8{,}58\text{ cm}$) dengan skor \textit{Macro-F1} 4-kelas $0{,}9395$ dan POD $1{,}000$. Seluruh alur \textit{streaming} hingga transaksi SQLite mencatat latensi median $25{,}46\text{ ms}$ ($p_{95}=29{,}04\text{ ms}$) pada CPU standar serta lulus 6 dari 6 kasus uji \texttt{pytest}.
+
+\medskip
+\noindent\textbf{Kata Kunci:} Peramalan multi-step, Pintu Air Manggarai, LightGBM, TreeSHAP, pipeline streaming, uji Diebold--Mariano.
+
 % ==================== FRONT MATTER ====================
+\clearpage
 \tableofcontents
 \clearpage
 \listoffigures
@@ -126,756 +141,738 @@
 \listoftables
 \clearpage
 
+\chapter*{DAFTAR SINGKATAN DAN SIMBOL}
+\addcontentsline{toc}{chapter}{Daftar Singkatan dan Simbol}
+\begin{table}[H]
+\centering
+\begin{tabular}{@{} L{4.7cm} L{9.6cm} @{}}
+\toprule
+\textbf{Singkatan / Simbol} & \textbf{Keterangan} \\
+\midrule
+BPBD & Badan Penanggulangan Bencana Daerah Provinsi DKI Jakarta \\
+CCF & \textit{Cross-Correlation Function} (Fungsi Korelasi Silang) \\
+CSI & \textit{Critical Success Index} (Indeks Keberhasilan Kritis / \textit{Threat Score}) \\
+CRISP-DM & \textit{Cross-Industry Standard Process for Data Mining} \\
+DAS & Daerah Aliran Sungai \\
+DM-HLN & Uji kesetaraan akurasi peramalan Diebold--Mariano termodifikasi Harvey--Leybourne--Newbold \\
+FAR & \textit{False Alarm Ratio} (Rasio Alarm Palsu) \\
+GBDT & \textit{Gradient Boosted Decision Tree} \\
+KGE & \textit{Kling--Gupta Efficiency} \\
+MAE / RMSE / MBE & \textit{Mean Absolute Error} / \textit{Root Mean Squared Error} / \textit{Mean Bias Error} \\
+MCC & \textit{Matthews Correlation Coefficient} \\
+MPIW / PICP & \textit{Mean Prediction Interval Width} / \textit{Prediction Interval Coverage Probability} \\
+NSE & \textit{Nash--Sutcliffe Efficiency} \\
+POD & \textit{Probability of Detection} (\textit{Recall} kejadian banjir) \\
+PR-AUC & \textit{Area Under Precision--Recall Curve} \\
+SHAP & \textit{SHapley Additive exPlanations} \\
+TMA & Tinggi Muka Air (diukur dalam satuan sentimeter, cm) \\
+$H_{\text{kat}}(t), H_{\text{dep}}(t), H_{\text{mgg}}(t)$ & Tinggi muka air pada jam ke-$t$ di Katulampa, Depok, dan Manggarai (cm) \\
+$\hat{y}_{t+k}$ & Proyeksi tinggi muka air Manggarai untuk horizon $k \in \{1, 3, 6\}$ jam ke depan \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 % ==================== BAB I PENDAHULUAN ====================
 \chapter{Pendahuluan}
 
 \section{Latar Belakang}
-Banjir kiriman dari Daerah Aliran Sungai (DAS) Ciliwung berulang kali menggenangi wilayah hilir DKI Jakarta setiap puncak musim hujan. Air hujan yang turun deras di kawasan hulu Bogor tidak langsung tiba di pusat kota pada saat yang sama, melainkan merambat sepanjang kurang lebih 119 kilometer aliran sungai melewati Pos Pantau Depok sebelum mencapai Pintu Air Manggarai. Pintu air ini memegang peran krusial sebagai pengatur pembagian debit menuju Kanal Banjir Barat dan aliran Ciliwung Lama.
+Banjir kiriman di wilayah DKI Jakarta sering kali dipicu oleh luapan Sungai Ciliwung setelah hujan berintensitas tinggi mengguyur kawasan hulu di Bogor dan sekitarnya. Secara geografis, Sungai Ciliwung memiliki panjang total sekitar $120\text{ km}$ dari mata air di kawasan Puncak--Gunung Gede Pangrango melintasi wilayah Bogor dan Depok hingga bermuara di Teluk Jakarta \cite{chow1988,bpbd2024}. Dalam sistem pengendalian banjir ibu kota, Pintu Air Manggarai berperan mengatur pembagian debit aliran antara Kanal Banjir Barat dan jalur Ciliwung Lama, dengan waktu tempuh gelombang air rata-rata $9$--$10\text{ jam}$ (berkisar $6$--$12\text{ jam}$ bergantung pada volume debit) dari Bendung Katulampa dan sekitar $3$--$6\text{ jam}$ dari Pos Pantau Depok \cite{bpbd2024}.
 
-Di lapangan, pengawasan tinggi muka air (TMA) masih banyak bertumpu pada pemantauan pasif serta aturan ambang batas statis di pos hilir. Operator kerap baru menaikkan status darurat ketika permukaan air di Manggarai sudah mendekati bibir tanggul. Kondisi tersebut membuat jendela waktu persiapan logistik maupun evakuasi warga menjadi sempit.
+Meskipun ketiga pos pantau utama sudah saling terhubung secara spasial di sepanjang sungai yang sama, operasi pengawasan di lapangan kerap masih bersifat reaktif terhadap angka ambang batas hilir. Ketika pembacaan di Manggarai sudah menembus level Siaga 3 ($>750\text{ cm}$) atau mendekati Siaga 2 ($>850\text{ cm}$), ruang waktu untuk koordinasi pembukaan pintu air, penyiagaan pompa, serta peringatan warga di bantaran sungai seperti Bukit Duri dan Kampung Melayu menjadi terbatas. Keterlambatan respons dua hingga tiga jam saja berimplikasi pada meningkatnya risiko genangan mendadak di kawasan padat penduduk.
 
-Pendekatan pembelajaran mesin menawarkan jalan keluar untuk membaca sinyal hulu lebih awal. Sayangnya, sebagian kajian terdahulu berhenti pada peramalan satu jam ke depan atau mengandalkan arsitektur \textit{deep learning} yang sulit ditelusuri alasannya oleh petugas lapangan. Banyak di antaranya juga hanya selesai di dalam berkas eksperimen \textit{notebook} tanpa pernah dirangkai ke dalam layanan pemantauan \textit{real-time}.
+Literatur pembelajaran mesin untuk hidrologi telah menunjukkan potensi kuat dalam memodelkan hubungan hulu--hilir, mulai dari regresi linier berlag, \textit{Random Forest}, \textit{Gradient Boosted Decision Trees} (GBDT), hingga jaringan rekuren seperti LSTM \cite{mosavi2018,kratzert2018}. Namun, dua kesenjangan praktis masih sering ditemui dalam proyek rekayasa sains data mahasiswa maupun prototipe awal. Pertama, banyak model berhenti pada prediksi satu langkah ($t+1$ jam) atau mengabaikan disiplin pemisahan waktu sehingga evaluasi dioptimalkan secara tidak sengaja oleh kebocoran data masa depan \cite{taieb2012,bergmeir2018}. Kedua, model berkinerja tinggi kerap tertahan sebagai eksperimen statis di dalam \textit{notebook} tanpa dikemas ke dalam layanan \textit{streaming} berlatensi rendah yang terbebas dari \textit{training--serving skew} \cite{sculley2015}.
 
-Berangkat dari celah tersebut, proyek ini membangun sebuah sistem \textit{streaming} ujung ke ujung untuk meramal TMA Pintu Air Manggarai pada horizon 1, 3, dan 6 jam ke depan menggunakan LightGBM. Model dipasangkan dengan modul \textit{Explainable AI} berbasis TreeSHAP agar setiap lonjakan proyeksi disertai penyebab spasialnya secara transparan, lalu disiarkan langsung ke antarmuka web melalui FastAPI dan WebSocket.
+Berangkat dari kebutuhan tersebut, penelitian ini membangun prototipe sistem peringatan dini otomatis berbasis \textit{streaming} untuk proyeksi TMA Pintu Air Manggarai pada horizon $t+1$, $t+3$, dan $t+6$ jam. Penting untuk dinyatakan sejak awal secara jujur bahwa karena keterbatasan akses telemetri historis BPBD beresolusi per-jam yang terbuka secara penuh, seluruh pengujian utama pada laporan ini menggunakan \textbf{simulator hidrograf deterministik--stokastik terkalibrasi} sebagai \textit{testbed} validasi rekayasa, yang kemudian diperluas dengan \textbf{uji stres hidrologi non-linear dan kejadian ekstrem Siaga 1} untuk menguji perilaku algoritma di luar rezim linier. Pendekatan ini memungkinkan pengawasan ketat atas validitas statistik, kebocoran data, ekstrapolasi model pohon, serta keandalan layanan waktu nyata sebelum kelak dipasangkan pada aliran sensor aktual.
+
+\section{Pemahaman Operasional (\textit{Business Understanding})}
+Mengacu pada kerangka CRISP-DM \cite{chapman2000}, perancangan sistem harus dimulai dari konteks pengguna dan konsekuensi keputusan. Pengguna langsung sistem ini adalah operator pemantau Pintu Air Manggarai serta koordinator siaga BPBD di tingkat wilayah terdampak. Dalam pengambilan keputusan pengendalian pintu air, biaya kesalahan tidak simetris:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Kejadian Terlewat (\textit{False Negative / Miss}):} Kegagalan memprediksi kenaikan di atas $750\text{ cm}$ berpotensi menunda evakuasi warga bantaran dan pengaturan aliran Kanal Banjir Barat, sehingga berdampak langsung pada kerugian materiil maupun keselamatan jiwa.
+    \item \textbf{Alarm Palsu (\textit{False Positive / False Alarm}):} Peringatan siaga berulang yang tidak terbukti menyebabkan kelelahan alarm (\textit{alarm fatigue}) dan biaya mobilisasi petugas di lapangan. Karena itulah tingkat \textit{False Alarm Ratio} (FAR) perlu dijaga tetap rendah bersamaan dengan \textit{Probability of Detection} (POD) yang tinggi.
+\end{itemize}
+
+Merujuk standar operasional BPBD DKI Jakarta untuk Pintu Air Manggarai \cite{bpbd2024}, kategori status ditetapkan dalam empat jenjang tinggi muka air. Tabel \ref{tab:bpbd-map} merangkum pemetaan antara nomenklatur resmi BPBD dengan label operasional yang digunakan pada antarmuka sistem serta konvensi pertidaksamaan batasnya.
+
+\begin{table}[H]
+\centering
+\caption{Pemetaan Kategori Status Siaga Resmi BPBD DKI Jakarta dan Konvensi Sistem}
+\label{tab:bpbd-map}
+\begin{tabular}{@{} C{1.6cm} L{3.2cm} L{3.2cm} L{3.6cm} L{2.8cm} @{}}
+\toprule
+\textbf{Kode} & \textbf{Istilah Resmi BPBD} & \textbf{Label Antarmuka Sistem} & \textbf{Rentang TMA Sistem ($\text{cm}$)} & \textbf{Standar Integer BPBD ($\text{cm}$)} \\
+\midrule
+4 & Siaga 4 (Normal) & Normal & $H < 750{,}0$ & $\le 750$ \\
+3 & Siaga 3 (Waspada) & Waspada & $750{,}0 \le H < 850{,}0$ & $751\text{--}850$ \\
+2 & Siaga 2 (Siaga) & Kritis & $850{,}0 \le H < 950{,}0$ & $851\text{--}950$ \\
+1 & Siaga 1 (Awas) & Bencana & $H \ge 950{,}0$ & $\ge 951$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Rumusan Masalah}
-Persoalan yang dijawab dalam proyek ini dirumuskan ke dalam lima pertanyaan utama:
-\begin{enumerate}
-    \item Bagaimana menyiapkan, membersihkan, dan memverifikasi data deret waktu multi-stasiun DAS Ciliwung agar mencerminkan jeda waktu perambatan air dari hulu ke hilir?
-    \item Bagaimana merekayasa fitur \textit{spatio-temporal lag} dan mengembangkan model regresi LightGBM \textit{multi-step} yang akurat tanpa mengalami kebocoran data masa depan (\textit{data leakage})?
-    \item Variabel hulu, tengah, atau siklus waktu mana yang paling menentukan proyeksi tinggi air Manggarai pada horizon peringatan dini 6 jam ke depan?
-    \item Bagaimana mengintegrasikan model terlatih ke dalam \textit{pipeline streaming} berbasis FastAPI, WebSocket, dan SQLite dengan latensi di bawah target operasional?
-    \item Bagaimana mengukur kinerja sistem baik dari ketepatan angka maupun deteksi status siaga terhadap model pembanding (\textit{baseline})?
+Berdasarkan konteks operasional dan celah metodologis yang teridentifikasi, penelitian ini menjawab empat pertanyaan utama:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{RM-1 (Akurasi \& Protokol Evaluasi):} Seberapa akurat strategi peramalan \textit{direct multi-step} LightGBM ($t+1$, $t+3$, $t+6$ jam) dibandingkan model pembanding linier (\textit{Tuned Ridge}), \textit{Random Forest}, dan \textit{baseline} naif (\textit{Persistence}, \textit{Seasonal 24h}) pada simulator hidrograf Ciliwung di bawah protokol validasi kronologis ber-\textit{gap}, serta bagaimana posisi kesalahan keduanya relatif terhadap batas derau teoretis simulator dan uji signifikansi Diebold--Mariano?
+    \item \textbf{RM-2 (Perilaku Non-Linear \& Ekstrapolasi):} Bagaimana perilaku ekstrapolasi model pohon murni ketika puncak banjir melampaui maksimum historis pelatihan pada lipatan validasi awal, bagaimana arsitektur hibrida (\textit{Hybrid Ridge+LightGBM}) memitigasinya, dan pada rezim hidrologi non-linear seperti apa LightGBM unggul atas regresi linier?
+    \item \textbf{RM-3 (Skill Peringatan Dini \& Interpretabilitas):} Seberapa efektif keluaran proyeksi dikonversi menjadi metrik peringatan dini (POD, FAR, CSI, PR-AUC, dan \textit{effective lead time}) serta sejauh mana atribusi TreeSHAP tetap konsisten secara fisis dan tahan terhadap uji kewajaran label acak?
+    \item \textbf{RM-4 (Kinerja Pipeline Streaming):} Apakah arsitektur integrasi modul fitur tunggal, penyimpanan SQLite atomik, dan FastAPI WebSocket memenuhi target latensi \textit{end-to-end} di bawah $50\text{ ms}$ pada CPU standar serta bebas dari ketimpangan fitur luring--daring?
 \end{enumerate}
 
-\section{Tujuan Proyek}
-\subsection{Tujuan Umum}
-Proyek ini bertujuan merancang dan membangun prototipe sistem radar peringatan dini banjir otomatis untuk Pintu Air Manggarai yang mampu memprediksi ketinggian air beberapa jam ke depan secara \textit{real-time} beserta penjelasan pemicunya.
-
-\subsection{Tujuan Khusus}
-Untuk mewujudkan tujuan umum tersebut, target teknis pengerjaan dibagi menjadi empat poin:
-\begin{enumerate}
-    \item Memvalidasi jeda waktu tempuh gelombang banjir antar-stasiun (Katulampa, Depok, dan Manggarai) menggunakan analisis korelasi silang (\textit{Cross-Correlation Function}) posisional.
-    \item Melatih dan menguji tiga model peramalan LightGBM terpisah untuk horizon $t+1$, $t+3$, dan $t+6$ jam beserta perbandingan objektif melawan \textit{Persistence Baseline}, \textit{Ridge Regression}, dan \textit{Random Forest}.
-    \item Menyematkan perhitungan TreeSHAP native guna memantau kontribusi fitur baik pada evaluasi luring maupun pada setiap siklus aliran data \textit{streaming}.
-    \item Menyajikan dashboard web pemantauan langsung berbasis WebSocket yang menyimpan riwayat sensor, ramalan, dan catatan peringatan ke dalam basis data relasional SQLite.
+\section{Tujuan Penelitian}
+Tujuan khusus penelitian dipetakan secara langsung satu-ke-satu terhadap rumusan masalah di atas:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{T-1:} Menerapkan \textit{pipeline} pembersihan kausal, peninjauan jeda aliran melalui \textit{pre-whitened CCF}, serta mengukur kinerja LightGBM melawan 7 varian model pembanding melalui validasi \textit{hold-out} maupun \textit{5-fold TimeSeriesSplit} ber-\textit{gap} ($6$ jam) disertai uji statistik Harvey--Leybourne--Newbold dan \textit{stationary block bootstrap}.
+    \item \textbf{T-2:} Mendiagnosis fenomena pemotongan puncak (\textit{clipping}) pohon keputusan pada Lipatan-1 validasi silang, menguji perbaikan berbasis \textit{Delta/Hybrid Ridge+LightGBM}, serta memvalidasi ketangguhan algoritma pada simulator varian hidrologi non-linear dan badai ekstrem Siaga 1 ($>950\text{ cm}$).
+    \item \textbf{T-3:} Mengevaluasi kinerja peringatan dini berbasis kejadian (pelanggaran $\ge 750\text{ cm}$), menghitung interval ketidakpastian kuantil ($P_{10}$--$P_{90}$), melakukan studi ablasi dan \textit{permutation importance}, serta menyematkan modul TreeSHAP dengan uji kewajaran label acak.
+    \item \textbf{T-4:} Membangun layanan \textit{streaming} FastAPI--WebSocket dan SQLAlchemy dengan fungsi ekstraksi fitur tunggal luring--daring, lalu mengukur latensi nyata persentil $p_{50}$, $p_{95}$, $p_{99}$ serta kelulusan pengujian otomatis \texttt{pytest}.
 \end{enumerate}
 
-\section{Sasaran Proyek}
-Sasaran terukur yang harus dicapai pada akhir pelaksanaan proyek ditetapkan dalam dokumen spesifikasi kebutuhan (\texttt{catatan/spesifikasi\_kebutuhan.md}):
-\begin{enumerate}
-    \item Model regresi menjaga kesalahan rata-rata ($\text{MAE}$) di bawah $15{,}0\text{ cm}$, $\text{RMSE}$ di bawah $25{,}0\text{ cm}$, serta koefisien determinasi $R^2 \ge 0{,}85$ pada horizon $t+1$ dan $t+3$ jam, serta $R^2 \ge 0{,}75$ pada horizon $t+6$ jam.
-    \item Pemetaan proyeksi ketinggian ke empat kategori status siaga resmi BPBD DKI Jakarta mencapai skor $\text{Macro-F1} \ge 0{,}80$.
-    \item Latensi total dari ekstraksi fitur daring hingga keluaran tiga model dan atribusi TreeSHAP berjalan di bawah $50\text{ ms}$ per sampel pada CPU standar.
-    \item Seluruh fungsi inti pipeline dan endpoint web lolos pengujian otomatis menggunakan \texttt{pytest}.
+\section{Sasaran Terukur dan Batasan Masalah}
+Sasaran keberhasilan kuantitatif diturunkan dari kebutuhan fungsional dan skala lebar kelas BPBD ($100\text{ cm}$ antar jenjang siaga):
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Ketepatan Regresi:} $\text{RMSE} < 15{,}0\text{ cm}$ ($\le 15\%$ lebar kelas Siaga) dan $\text{MAE} < 10{,}0\text{ cm}$ pada seluruh horizon hingga $t+6$ jam, dengan efisiensi Nash--Sutcliffe ($\text{NSE}$) serta $\text{KGE} \ge 0{,}85$. Perlu dicatat bahwa sasaran template awal $\text{RMSE} < 25\text{ cm}$ tidak lagi cukup diskriminatif karena \textit{Persistence} sendiri berada di kisaran $25{,}39\text{ cm}$, sehingga standar internal penelitian diperketat mendekati batas derau teoritis.
+    \item \textbf{Keterandalan Deteksi Peringatan:} Pada kejadian pelanggaran $\ge 750\text{ cm}$, sistem ditargetkan meraih $\text{POD} \ge 0{,}80$, $\text{CSI} \ge 0{,}75$, dan $\text{FAR} \le 0{,}20$.
+    \item \textbf{Latensi dan Reproduksibilitas:} Latensi total per langkah \textit{streaming} beserta transaksi basis data $< 50\text{ ms}$ ($p_{95}$) di CPU tanpa akselerator GPU, dan seluruh kasus uji integrasi lolos $100\%$.
+\end{itemize}
+
+Ruang lingkup dibatasi pada data simulasi tiga stasiun (Katulampa, Depok, Manggarai) dengan resolusi per-jam. Data curah hujan areal sub-DAS, pasang surut Teluk Jakarta, serta pembukaan pintu air secara mekanis tidak dimodelkan secara eksplisit sebagai variabel eksogen.
+
+% ==================== BAB II TINJAUAN PUSTAKA ====================
+\chapter{Tinjauan Pustaka}
+
+\section{Dinamika Hidrograf dan Perambatan Gelombang Banjir}
+Dalam hidrologi terapan, respons suatu daerah aliran sungai terhadap masukan hujan di hulu direpresentasikan oleh kurva hidrograf muka air atau debit terhadap waktu \cite{chow1988}. Gelombang banjir yang melintas dari segmen hulu menuju hilir mengalami dua fenomena utama: translasi waktu tempuh (\textit{lag propagation}) akibat kecepatan rambat gelombang banjir (\textit{flood wave celerity}), dan atenuasi puncak akibat penyimpanan palung sungai maupun limpasan ke bantaran (\textit{floodplain attenuation}). Metode hidrologi konseptual seperti perutean Muskingum memodelkan hubungan ini melalui parameter kapasitas tampung dan bobot aliran masuk--keluar \cite{chow1988}.
+
+Untuk koridor Sungai Ciliwung, struktur topografi membagi aliran pantauan menjadi dua segmen berurutan: Bendung Katulampa menuju Pos Pantau Depok, lalu berlanjut ke Pintu Air Manggarai. Selisih waktu tempuh fisik sebesar $6$ hingga $12\text{ jam}$ dari Katulampa ke Manggarai \cite{bpbd2024} menciptakan jendela kausal alami sehingga elevasi hulu pada $t, t-1, \dots, t-L$ menjadi prediktor fisik langsung bagi kondisi hilir beberapa jam kemudian.
+
+\section{Model Statistik dan Pembelajaran Mesin dalam Peramalan Banjir}
+Pendekatan klasik analisis deret waktu menggunakan kerangka autoregresif terintegrasi rata-rata bergerak (ARIMA) dan fungsi transfer Box--Jenkins \cite{box2015}. Meski kuat dalam menangkap struktur autokorelasi linier dan musiman stasioner, metode statistik klasik cenderung memerlukan asumsi stasioneritas ketat serta transformasi manual ketika berhadapan dengan interaksi non-linear dan banyak lag lintas stasiun.
+
+Perkembangan pembelajaran mesin membuka ruang luas bagi model non-parametrik di bidang hidrologi. Kajian tinjauan komprehensif oleh Mosavi dkk. \cite{mosavi2018} merangkum bahwa model seperti \textit{Random Forest} \cite{breiman2001}, \textit{Support Vector Regression}, jaringan saraf tiruan, dan sistem neuro-fuzzy banyak dipakai untuk peramalan banjir jangka pendek hingga panjang karena mampu memetakan hubungan curah hujan--limpasan tanpa parameterisasi persamaan diferensial parsial penuh. Untuk jaringan stasiun yang panjang dengan sejarah puluhan tahun, Kratzert dkk. \cite{kratzert2018} membuktikan kapabilitas arsitektur \textit{Long Short-Term Memory} (LSTM) dalam mempelajari dinamika penyimpanan air bawah tanah jangka panjang.
+
+Namun, pada data tabular deret waktu berjumlah beberapa ribu hingga puluhan ribu baris dengan fitur lag eksplisit, tolok ukur empiris pada 45 dataset oleh Grinsztajn dkk. \cite{grinsztajn2022} menunjukkan bahwa ansambel pohon keputusan (\textit{tree-based ensembles}) secara konsisten mengungguli arsitektur \textit{deep learning} karena kecocokan bias induktif terhadap batas sumbu fitur dan ketahanan terhadap fitur kurang informatif. Implementasi \textit{Gradient Boosted Decision Tree} modern seperti \textbf{LightGBM} \cite{ke2017} mempercepat pelatihan secara signifikan melalui teknik \textit{Gradient-based One-Side Sampling} (GOSS) dan \textit{Exclusive Feature Bundling} (EFB) serta strategi pertumbuhan pohon \textit{leaf-wise}. Sebaliknya, pada masalah yang didominasi hubungan aditif linier dengan fitur kolinear tinggi, \textbf{Ridge Regression} berbasis penalti $\ell_2$ \cite{hoerl1970} tetap menjadi tolok ukur linier yang sangat efisien dan terbebas dari artefak partisi tangga.
+
+\section{Strategi Multi-Horizon dan Keterbatasan Ekstrapolasi Pohon}
+Peramalan lebih dari satu langkah ke depan (\textit{multi-step ahead}) umumnya menempuh salah satu dari tiga arsitektur: \textit{recursive} (umpan balik prediksi sebagai input langkah berikutnya yang rawan akumulasi galat), \textit{direct} (melatih model terpisah $f_k$ untuk tiap horizon $k$), atau \textit{MIMO / multi-output}. Kajian perbandingan pada kompetisi NN5 oleh Taieb dkk. \cite{taieb2012} memaparkan pertukaran bias-variansi antar strategi tersebut serta menegaskan bahwa pemodelan langsung tiap horizon menghindari perambatan galat berantai pada horizon menengah seperti $t+3$ dan $t+6$ jam.
+
+Satu keterbatasan kritis keluarga algoritma pohon keputusan (termasuk LightGBM dan \textit{Random Forest}) adalah sifat fungsinya yang konstan per bagian (\textit{piecewise constant}) pada partisi daun akhir. Akibatnya, model pohon \textbf{tidak mampu mengekstrapolasi nilai di luar rentang target maksimum data latih} (\textit{out-of-range ceiling}). Apabila sebuah kejadian banjir di periode uji atau lipatan validasi awal lebih tinggi daripada banjir terparah di data latih, prediksi pohon akan terpotong rata di sekitar batas maksimum latih. Salah satu mitigasi klasik adalah pendekatan residu atau \textbf{hibrida linier--pohon}: model linier (seperti Ridge) memproyeksikan tren global yang dapat berekstrapolasi melewati rentang latih, sementara LightGBM mempelajari koreksi non-linear dari residualnya.
+
+\section{Protokol Validasi, Metrik Hidrologi, dan Inferensi Statistik}
+Validasi silang acak $K$-fold tidak layak diterapkan secara sembarangan pada deret waktu karena autokorelasi memecah asumsi independensi dan menyebabkan kebocoran informasi masa depan ke masa lalu. Bergmeir dkk. \cite{bergmeir2018} mengkaji kondisi di mana \textit{cross-validation} valid pada model autoregresif murni dengan galat tak berkorelasi, sementara untuk skenario multi-horizon operasional di mana target $y_{t+6}$ bertumpuk pada jendela masa depan, Hyndman dan Athanasopoulos \cite{hyndman2021} merekomendasikan evaluasi bergulir kronologis (\textit{time series cross-validation}) dengan menyisipkan celah pemisah (\textit{gap/purge}) sekurang-kurangnya sepanjang horizon maksimum $H_{\max}$.
+
+Dalam hidrologi dan verifikasi peringatan cuaca, pelaporan metrik titik semata (MAE/RMSE) tidak memadai:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Efisiensi Hidrologi:} Indeks Nash--Sutcliffe ($\text{NSE}$) \cite{nash1970} mengukur proporsi varians terjelaskan terhadap rata-rata observasi, sedangkan \textit{Kling--Gupta Efficiency} ($\text{KGE}$) yang diperkenalkan Gupta dkk. \cite{gupta2009} menguraikan kesalahan secara seimbang ke komponen korelasi linier ($r$), rasio variabilitas ($\alpha$), dan rasio bias rata-rata ($\beta$).
+    \item \textbf{Verifikasi Peringatan Biner:} Deteksi kejadian ekstrem diukur melalui \textit{Probability of Detection} (POD), \textit{False Alarm Ratio} (FAR), dan \textit{Critical Success Index} (CSI). Schaefer \cite{schaefer1990} mengingatkan bahwa CSI dipengaruhi oleh frekuensi dasar (\textit{base rate}) kejadian langka, sehingga penafsiran matriks konfusi harus selalu menyebutkan proporsi dukungan kelasnya (\textit{class support}) bersama kurva \textit{Precision--Recall} dan MCC.
+    \item \textbf{Signifikansi dan Ketidakpastian:} Untuk membuktikan apakah selisih RMSE dua model bermakna secara statistik atau sekadar fluktuasi sampel, uji Diebold--Mariano \cite{diebold1995} beserta koreksi sampel kecil Harvey--Leybourne--Newbold \cite{harvey1997} memperhitungkan autokorelasi galat pada horizon $h>1$. Selain itu, \textit{Stationary Block Bootstrap} \cite{politis1994} menyediakan interval kepercayaan 95\% yang mempertahankan struktur blok temporal, sedangkan regresi kuantil \cite{koenker1978} menghasilkan pita ketidakpastian prediktif ($\alpha=0{,}10$ dan $0{,}90$) tanpa asumsi normalitas homogen.
 \end{enumerate}
 
-\section{Manfaat Proyek}
-\subsection{Manfaat Teoritis}
-Penelitian ini menunjukkan bagaimana transformasi fitur deret waktu multi-stasiun menjadi fitur \textit{spatio-temporal lag} memungkinkan algoritma pohon keputusan (\textit{Gradient Boosted Decision Trees}) bersaing dalam peramalan hidrologi jangka pendek dengan biaya komputasi rendah. Hasil perbandingan lintas horizon dan audit TreeSHAP juga memperlihatkan batas kemampuan ekstrapolasi model berbasis pohon ketika berhadapan dengan puncak banjir di luar rentang data latih.
+\section{Interpretabilitas TreeSHAP dan Rekayasa Sistem MLOps}
+Untuk menjembatani keraguan operator atas model kotak hitam, Lundberg dan Lee \cite{lundberg2017} merumuskan kerangka SHAP berbasis nilai Shapley teori permainan kooperatif, dan Lundberg dkk. \cite{lundberg2020} merancang algoritma \textbf{TreeSHAP} berkompleksitas waktu polinomial khusus bagi ansambel pohon keputusan. Meskipun efisien secara komputasi, Aas dkk. \cite{aas2021} menunjukkan catatan teoretis penting bahwa ketika fitur masukan saling berkorelasi kuat---seperti lag berurutan $t, t-1, t-2$ pada hidrograf sungai---asumsi independensi marjinal pada TreeSHAP dapat menyebarkan kredit kontribusi secara tersebar atau mengarah ke evaluasi fitur yang tidak realistis jika tidak ditafsirkan bersama analisis kolinearitas dan \textit{permutation importance}.
 
-\subsection{Manfaat Praktis}
-Bagi pengelola pintu air maupun pengambil kebijakan kebencanaan, prototipe ini memperlihatkan gambaran konkret sistem pendukung keputusan berbasis perambatan air hulu. Peringatan potensi Siaga 1 atau Siaga 2 yang muncul 6 jam sebelum puncak gelombang memberi ruang waktu bagi pengaturan pintu kanalisasi dan diseminasi informasi ke wilayah rawan genangan. Bagi tim mahasiswa Sains Data, proyek ini menjadi latihan langsung menerapkan arsitektur ML produksi yang bebas \textit{training-serving skew}.
+Dari sisi keandalan sistem, Sculley dkk. \cite{sculley2015} memaparkan konsep \textit{hidden technical debt} pada sistem pembelajaran mesin di produksi, dengan \textbf{training--serving skew} sebagai salah satu sumber kegagalan paling umum akibat perbedaan kode praproses antara tahap pelatihan luring dan layanan daring. Penyatuan modul ekstraksi fitur tunggal, pencatatan skema basis data terstruktur, serta pengujian otomatis alur kerja merupakan prasyarat agar model analitik dapat dioperasikan secara konsisten.
 
-\section{Ruang Lingkup dan Batasan}
-\subsection{Ruang Lingkup}
-Pengerjaan proyek mencakup penyiapan data telemetri per jam untuk tiga stasiun Ciliwung (Bendung Katulampa, Pos Depok, dan Pintu Air Manggarai), pembersihan data hilang melalui interpolasi waktu linier, eksplorasi hidrologi pada notebook Jupyter, pembangunan 31 fitur lag dalam modul Python terpisah, pelatihan dan penyetelan \textit{hyperparameter} model LightGBM, pengujian komparatif terhadap model \textit{baseline} dengan validasi kronologis, integrasi TreeSHAP, penyimpanan SQLite melalui SQLAlchemy ORM, penyajian dashboard interaktif via FastAPI WebSocket, serta penyusunan pengujian otomatis dan dokumentasi.
-
-\subsection{Batasan}
-Batasan pada implementasi saat ini meliputi empat hal berikut:
-\begin{enumerate}
-    \item Dataset yang dipakai bukan tarikan langsung API produksi BPBD/Dinas SDA, melainkan dataset simulasi hidrograf kontinu sepanjang 4.344 jam (6 bulan) yang dikalibrasi mengikuti rentang tinggi air serta jeda rambat empiris DAS Ciliwung (\texttt{src/data/fetch\_ciliwung\_data.py}).
-    \item Variabel masukan hanya berasal dari tinggi muka air tiga pos pantau dan siklus jam diurnal, belum memasukkan data curah hujan lokal Jakarta maupun pasang surut air laut (\textit{backwater effect}) di muara.
-    \item Jalur \textit{streaming} pada aplikasi web beroperasi sebagai simulator yang memutar ulang data bersih CSV per siklus 2 detik, belum terhubung ke perangkat keras IoT fisik atau broker MQTT eksternal.
-    \item Antarmuka web (\texttt{web/templates/index.html}) memanfaatkan CSS internal dan pustaka grafik Chart.js melalui CDN, sementara seluruh backend pemrosesan dan inferensi model berjalan 100\% lokal di CPU.
-\end{enumerate}
-
-\section{Sistematika Penulisan}
-Laporan disusun dalam lima bab dan lima lampiran. Bab I menguraikan latar belakang masalah, rumusan masalah, tujuan, sasaran, manfaat, serta batasan proyek. Bab II menjabarkan metodologi CRISP-DM yang dipadukan dengan siklus rekayasa perangkat lunak, perencanaan sumber daya, manajemen risiko, dan kriteria keberhasilan. Bab III merinci pelaksanaan teknis secara bertahap mulai dari pembangkitan sinyal hidrograf, analisis korelasi silang, rekayasa 31 fitur, pelatihan serta tuning model, hingga implementasi server streaming dan pengujian otomatis. Bab IV menyajikan hasil evaluasi kuantitatif, analisis sensitivitas tuning, perbandingan dengan tiga baseline, pembacaan TreeSHAP, error analysis lintas fold, serta dampak operasional. Bab V merangkum kesimpulan serta saran pengembangan lanjutan, diikuti daftar pustaka dan Lampiran A sampai E.
-
-% ==================== BAB II PERENCANAAN PROYEK ====================
+% ==================== BAB III PERENCANAAN PROYEK ====================
 \chapter{Perencanaan Proyek}
 
-\section{Metodologi Proyek}
-\subsection{Pendekatan Proyek}
-Pelaksanaan pekerjaan mengadopsi metodologi \textbf{CRISP-DM (\textit{Cross-Industry Standard Process for Data Mining})} yang dipadukan dengan prinsip rekayasa perangkat lunak modular. Pemilihan CRISP-DM beralasan karena proses pengerjaan bergerak siklis: temuan korelasi silang pada tahap \textit{Data Understanding} langsung menentukan jendela lag pada tahap \textit{Data Preparation}, sedangkan galat pada \textit{Evaluation} memicu penyesuaian strategi \textit{early stopping} dan \textit{hyperparameter tuning} sebelum sistem masuk ke tahap \textit{Deployment}.
-
-\begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-    node distance=1.2cm,
-    every node/.style={font=\footnotesize,align=center,text=black},
-    phase/.style={circle,draw=black!80,fill=black!5,minimum size=2.1cm,inner sep=2pt},
-    core/.style={circle,draw=black,thick,fill=black!12,text=black,font=\bfseries\normalsize,minimum size=2.3cm}
-]
-    \node[core] (center) {CRISP-DM};
-    \node[phase] (bu) at (90:3.0cm) {Business\\Understanding};
-    \node[phase] (du) at (30:3.0cm) {Data\\Understanding};
-    \node[phase] (dp) at (-30:3.0cm) {Data\\Preparation};
-    \node[phase] (mo) at (-90:3.0cm) {Modeling};
-    \node[phase] (ev) at (-150:3.0cm) {Evaluation};
-    \node[phase] (de) at (150:3.0cm) {Deployment};
-
-    \draw[->,>=Stealth,black!80,thick] (bu) to[bend left=18] (du);
-    \draw[->,>=Stealth,black!80,thick] (du) to[bend left=18] (dp);
-    \draw[->,>=Stealth,black!80,thick] (dp) to[bend left=18] (mo);
-    \draw[->,>=Stealth,black!80,thick] (mo) to[bend left=18] (ev);
-    \draw[->,>=Stealth,black!80,thick] (ev) to[bend left=18] (de);
-    \draw[->,>=Stealth,black!80,thick] (de) to[bend left=18] (bu);
-\end{tikzpicture}
-\caption{Metodologi CRISP-DM dalam Pelaksanaan Proyek}
-\label{fig:crispdm}
-\end{figure}
-
-\subsection{Tahapan Pelaksanaan}
-Alur kerja dari nol hingga prototipe teruji dipecah menjadi enam fase berurutan:
-\begin{enumerate}
-    \item \textbf{Pemahaman Masalah dan Spesifikasi Sistem:} Menyusun rumusan matematis \textit{multi-step forecasting}, kebutuhan fungsional (\texttt{FR-01} sampai \texttt{FR-06}), dan kebutuhan non-fungsional (\texttt{NFR-01} sampai \texttt{NFR-04}).
-    \item \textbf{Desain Arsitektur dan Skema Basis Data:} Menyiapkan skema tiga tabel SQLite (\texttt{water\_level\_telemetry}, \texttt{water\_level\_forecasts}, \texttt{system\_alert\_logs}) via SQLAlchemy ORM.
-    \item \textbf{Akuisisi Data, Imputasi, dan Eksplorasi Hidrologi:} Membangkitkan 4.344 baris data telemetri, membersihkan nilai hilang, dan memverifikasi puncak korelasi lag antar-stasiun.
-    \item \textbf{Rekayasa Fitur dan Pelatihan Model:} Mengimplementasikan generator 31 fitur tunggal (\texttt{src/features/lag\_builder.py}), melakukan \textit{grid tuning}, melatih model LightGBM untuk $+1$, $+3$, dan $+6$ jam, membandingkan dengan tiga baseline, serta menghitung TreeSHAP.
-    \item \textbf{Pengembangan Pipeline Streaming dan Dashboard:} Mengintegrasikan \texttt{TelemetryStreamer}, server FastAPI asinkron dengan WebSocket \texttt{/ws}, dan antarmuka pemantauan minimalis berbasis Chart.js.
-    \item \textbf{Verifikasi Otomatis dan Dokumentasi Akhir:} Menulis unit serta integration test dengan \texttt{pytest}, mengaudit ulang kode beserta hasil angka, dan menyusun naskah laporan.
+\section{Metodologi Pelaksanaan Proyek (CRISP-DM)}
+Pelaksanaan proyek mengadopsi enam fase baku \textbf{CRISP-DM} \cite{chapman2000} secara iteratif, bukan sekadar tahapan linier administratif:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Pemahaman Bisnis (\textit{Business Understanding}):} Identifikasi kebutuhan peringatan dini Pintu Air Manggarai, analisis dampak kesalahan (\textit{missed flood} vs \textit{false alarm}), penetapan konvensi status BPBD (Tabel \ref{tab:bpbd-map}), serta penentuan spesifikasi fungsional dan non-fungsional (Lampiran B).
+    \item \textbf{Pemahaman Data (\textit{Data Understanding}):} Membangun dan mengaudit generator hidrograf DAS Ciliwung (4.368 jam), memeriksa tingkat data hilang per stasiun, serta memverifikasi jeda aliran melalui analisis korelasi silang mentah maupun \textit{pre-whitened}.
+    \item \textbf{Persiapan Data (\textit{Data Preparation}):} Mengimplementasikan imputasi kausal berbasis \textit{forward-fill}, pencatatan masker target observasi asli, pemisahan kronologis dengan \textit{purge gap} 6 jam, dan rekayasa modul tunggal 31 fitur \textit{spatio-temporal lag}.
+    \item \textbf{Pemodelan (\textit{Modeling}):} Menyetel hiperparameter LightGBM, Ridge, dan Random Forest pada set validasi ter-\textit{purge}, menguji arsitektur \textit{Delta LightGBM} dan \textit{Hybrid Ridge+LightGBM}, serta melatih model regresi kuantil ($P_{10}, P_{50}, P_{90}$).
+    \item \textbf{Evaluasi (\textit{Evaluation}):} Menjalankan evaluasi \textit{hold-out} bebas target imputasi, 5-Fold \textit{TimeSeriesSplit} ber-\textit{gap}, uji Diebold--Mariano HLN, \textit{stationary bootstrap}, studi ablasi, uji pemadaman sensor 3 jam, dan uji stres hidrologi non-linear.
+    \item \textbf{Penerapan (\textit{Deployment}):} Merangkai backend FastAPI--WebSocket, penyimpanan SQLite atomik via SQLAlchemy, antarmuka pemantauan web, pengujian otomatis \texttt{pytest}, dan dokumentasi laporan.
 \end{enumerate}
 
-\section{Jadwal dan Timeline Proyek}
-\subsection{Work Breakdown Structure (WBS)}
-Struktur rincian kerja dibagi menjadi empat klaster utama: Klaster A (Perencanaan, Spesifikasi SRS, dan Desain Basis Data), Klaster B (Data Wrangling, Notebook EDA, dan Rekayasa Fitur Lag), Klaster C (Pelatihan LightGBM, Tuning, Evaluasi CV, dan TreeSHAP), serta Klaster D (Backend FastAPI/WebSocket, Dashboard UI, Pengujian \texttt{pytest}, dan Pelaporan).
-
-\subsection{Milestone Proyek}
-Tahapan target pengerjaan dan keluaran setiap fase dirangkum pada Tabel \ref{tab:milestone}.
+\section{Pembagian Peran dan Matriks RACI}
+Pembagian tanggung jawab tim disusun mengikuti aturan tata kelola proyek (\textit{project governance}) di mana setiap aktivitas kunci memiliki tepat satu penanggung jawab akuntabilitas akhir (\textbf{A} / \textit{Accountable}) dan minimal satu pelaksana teknis (\textbf{R} / \textit{Responsible}). Matriks RACI pada Tabel \ref{tab:raci} telah dikoreksi untuk menjamin tidak ada aktivitas tanpa pelaksana ataupun akuntor tunggal.
 
 \begin{table}[H]
 \centering
-\caption{Milestone Proyek}
-\label{tab:milestone}
 \small
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{C{0.7cm} L{4.2cm} L{5.7cm} C{2.6cm}}
-\toprule
-\textbf{No} & \textbf{Milestone} & \textbf{Output Utama} & \textbf{Target Waktu} \\
-\midrule
-1 & Perumusan masalah \& desain basis data & \texttt{spesifikasi\_kebutuhan.md}, \texttt{models.py}, \texttt{telemetry.db} & Minggu 1--2 \\
-2 & Akuisisi data \& eksplorasi CCF & \texttt{ciliwung\_clean.csv}, \texttt{01\_eda\_hydrology.ipynb} & Minggu 3--4 \\
-3 & Rekayasa fitur \& model awal & \texttt{lag\_builder.py}, \texttt{lightgbm\_t1/t3/t6.txt} & Minggu 5--6 \\
-4 & Tuning, benchmark baseline, \& CV & \texttt{tuning\_summary.json}, \texttt{baseline\_comparison.json} & Minggu 7--8 \\
-5 & Deployment WebSocket \& pengujian & \texttt{streamer.py}, \texttt{web/app.py}, \texttt{test\_pipeline.py} & Minggu 9--10 \\
-6 & Audit akhir \& penyusunan laporan & \texttt{laporan\_proyek\_sains\_data.pdf}, repositori Git final & Minggu 11--12 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{Estimasi Biaya dan Kebutuhan Sumber Daya}
-Seluruh pembangunan sistem dijalankan di komputer lokal bersistem operasi Windows menggunakan Python 3.12 dan pustaka terbuka (\texttt{pandas}, \texttt{numpy}, \texttt{scikit-learn}, \texttt{lightgbm}, \texttt{shap}, \texttt{sqlalchemy}, \texttt{fastapi}, \texttt{uvicorn}, \texttt{pytest}). Karena tidak menyewa GPU \textit{cloud}, API berbayar, maupun lisensi perangkat lunak komersial, biaya pengadaan perangkat lunak dan infrastruktur sepanjang pengembangan prototipe adalah \textbf{Rp 0}.
-
-Kebutuhan komputasi utama berupa CPU standar dengan konsumsi memori di bawah $512\text{ MB}$ saat server dan model aktif, serta ruang disk lokal untuk artefak model teks (\texttt{.txt} sekitar $1{,}47\text{ MB}$ total tiga horizon) dan berkas \texttt{telemetry.db}.
-
-\section{Alokasi Sumber Daya}
-\subsection{Tim Proyek}
-Pembagian peran serta tanggung jawab utama setiap anggota tim disajikan pada Tabel \ref{tab:tim}.
-
-\begin{table}[H]
-\centering
-\caption{Struktur Tim Proyek}
-\label{tab:tim}
-\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{L{3.7cm} C{2.0cm} L{2.1cm} L{5.2cm}}
-\toprule
-\textbf{Nama Anggota} & \textbf{NIM} & \textbf{Peran} & \textbf{Tanggung Jawab Utama} \\
-\midrule
-Desman Velius Halawa & 123450114 & Lead / ML & Arsitektur pipeline, model LightGBM, API, \& pengujian otomatis \\
-Vania Claresta & 123450029 & Data Eng. & Data mentah, imputasi deret waktu, CCF, \& skema basis data \\
-Zahra Putri Salsabilla & 123450026 & UI \& Dok. & Grafik evaluasi, antarmuka dashboard, \& penyusunan laporan \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Matriks RACI}
-Keterangan: \textit{R = Responsible, A = Accountable, C = Consulted, I = Informed.}
-
-\begin{table}[H]
-\centering
-\caption{Matriks RACI Proyek}
+\caption{Matriks RACI Pembagian Tugas Anggota Tim}
 \label{tab:raci}
-\small
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{L{6.4cm} C{2.1cm} C{2.1cm} C{2.1cm}}
+\begin{tabular}{@{} L{4.4cm} L{2.2cm} C{2.2cm} C{2.2cm} C{2.2cm} @{}}
 \toprule
-\textbf{Aktivitas} & \textbf{Lead / ML} & \textbf{Data Eng.} & \textbf{UI \& Dok.} \\
+\textbf{Aktivitas Utama Proyek} & \textbf{Keluaran} & \textbf{Desman\newline(123450114)} & \textbf{Vania\newline(123450029)} & \textbf{Zahra\newline(123450026)} \\
 \midrule
-Perencanaan \& spesifikasi SRS & A & C & C \\
-Pengumpulan data \& pembersihan & C & R & I \\
-Rekayasa fitur lag \& pelatihan model & R & C & I \\
-Implementasi streaming \& WebSocket & R & I & C \\
-Pengujian otomatis \& audit metrik & A & C & R \\
-Penyusunan laporan akhir & C & C & R \\
+Perancangan SRS, arsitektur DB, dan protokol uji & SRS \& \texttt{models.py} & \textbf{A / R} & C & C \\
+Simulasi data, praproses kausal, dan analisis CCF & \texttt{clean\_data.py} & C & \textbf{A / R} & R \\
+Rekayasa 31 fitur, pelatihan LightGBM, dan uji stres & \texttt{train\_lightgbm.py} & \textbf{A} & R & R \\
+Integrasi FastAPI, WebSocket, SQLite, dan UI web & \texttt{streamer.py} \& \texttt{app.py} & \textbf{A / R} & I & R \\
+Pengujian \texttt{pytest}, audit statistik, dan benchmark & \texttt{test\_pipeline.py} & R & \textbf{A} & R \\
+Penyusunan laporan teknis LaTeX dan repositori Git & Laporan PDF \& GitHub & R & R & \textbf{A} \\
 \bottomrule
+\multicolumn{5}{@{}l}{\footnotesize \textit{Keterangan: R = Responsible (Pelaksana), A = Accountable (Akuntor Tunggal), C = Consulted, I = Informed.}}
 \end{tabular}
 \end{table}
 
-\section{Manajemen Risiko}
-Identifikasi risiko teknis beserta langkah mitigasi yang diterapkan di dalam kode ditunjukkan pada Tabel \ref{tab:risk}.
+\section{Ringkasan Spesifikasi Kebutuhan Sistem}
+Seluruh kebutuhan fungsional (\texttt{FR-01} s.d. \texttt{FR-06}) dan non-fungsional (\texttt{NFR-01} s.d. \texttt{NFR-04}) yang dirumuskan pada tahap perencanaan disarikan dalam Tabel \ref{tab:srs-summary} dan diuraikan lengkap pada Lampiran B.
 
 \begin{table}[H]
 \centering
-\caption{Risk Register Teknis Proyek}
-\label{tab:risk}
-\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{C{1.1cm} L{3.6cm} C{1.3cm} C{1.4cm} L{5.3cm}}
+\caption{Ringkasan Spesifikasi Kebutuhan Fungsional dan Non-Fungsional}
+\label{tab:srs-summary}
+\begin{tabular}{@{} C{1.8cm} L{3.6cm} L{8.6cm} @{}}
 \toprule
-\textbf{ID} & \textbf{Risiko} & \textbf{Prob.} & \textbf{Impact} & \textbf{Mitigasi yang Diterapkan} \\
+\textbf{Kode} & \textbf{Nama Kebutuhan} & \textbf{Kriteria Penerimaan Terukur} \\
 \midrule
-R-001 & Nilai hilang pada telemetri sensor & Tinggi & Sedang & Interpolasi linier berbasis indeks waktu (\texttt{method="time"}) \\
-R-002 & Kebocoran data masa depan pada uji deret waktu & Sedang & Tinggi & Pemisahan kronologis 80:20 dan irisan validasi terpisah \\
-R-003 & Konflik DLL OpenMP/Numba (\texttt{shap} vs \texttt{lightgbm}) di Windows & Tinggi & Tinggi & Muat \texttt{lightgbm} paling awal, aktifkan \texttt{KMP\_DUPLICATE\_LIB\_OK}, dan pakai model teks \texttt{.txt} \\
-R-004 & Ketidaksamaan fitur latih dan \textit{streaming} & Sedang & Tinggi & Satukan logika di \texttt{lag\_builder.py} dan uji lewat \texttt{pytest} \\
-R-005 & Model pohon gagal mengekstrapolasi puncak baru & Sedang & Tinggi & Jalankan 5-Fold Expanding Window CV dan catat batas model \\
+FR-01 & Ingesti Telemetri & Parsing \& validasi aliran terurut 3 stasiun (Katulampa, Depok, Manggarai). \\
+FR-02 & Ekstraksi Fitur Tunggal & Menghitung 31 fitur lag, $\Delta H$, \textit{rolling 6 jam}, dan diurnal identik luring--daring. \\
+FR-03 & Inferensi Multi-Step & Menjalankan model \texttt{.txt} native LightGBM untuk horizon $t+1$, $t+3$, dan $t+6$ jam. \\
+FR-04 & Atribusi TreeSHAP & Mengekstrak faktor pemicu dominan per langkah waktu dari \texttt{pred\_contrib=True}. \\
+FR-05 & Persistensi Atomik & Menyimpan telemetri, 3 prediksi, dan log alarm siaga ke SQLite secara atomik. \\
+FR-06 & Siaran Real-Time & Mendorong payload JSON terbaru via WebSocket \texttt{/ws} tanpa muat ulang halaman. \\
+\midrule
+NFR-01 & Batas Latensi & Eksekusi total hingga transaksi SQLite $< 50\text{ ms}$ ($p_{95}$) di CPU lokal. \\
+NFR-02 & Efisiensi Sumber Daya & Berjalan murni di CPU ($\le 512\text{ MB}$ RAM operasional) tanpa kebutuhan GPU. \\
+NFR-03 & Pencegahan Kebocoran & Imputasi kausal \texttt{ffill}, \textit{target masking}, serta \textit{purge gap} 6 jam di CV \& uji. \\
+NFR-04 & Keberlanjutan Layanan & Backend Python berjalan 100\% lokal; pustaka grafik web (Chart.js) via CDN opsional. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\section{Rencana Komunikasi}
-Koordinasi antar-anggota memanfaatkan repositori Git sebagai pengendali versi terpusat, disertai sesi pemaparan rutin kepada dosen pembimbing dan penguji menggunakan dokumen panduan pada folder \texttt{catatan/} dan \texttt{paper/}.
+\section{Identifikasi Risiko dan Mitigasi Proyek}
+Empat risiko utama diidentifikasi sejak perencanaan proyek: (1) \textbf{Kebocoran data masa depan melalui imputasi dua arah dan jendela target}, dimitigasi dengan mengganti \textit{time interpolation + backfill} menjadi \textit{forward-fill} kausal serta pembuangan 6 jam batas pemisahan; (2) \textbf{Kesenjangan distribusi fitur antara pelatihan dan produksi}, dimitigasi melalui fungsi modul tunggal \texttt{extract\_online\_feature\_vector} dan \texttt{pytest} kesetaraan numerik; (3) \textbf{Ketergantungan pada simulator linier}, dimitigasi dengan keterbukaan pelaporan batas derau serta pengujian tambahan pada simulator non-linear; dan (4) \textbf{Ketidakseimbangan kelas ekstrem}, dimitigasi dengan pelaporan metrik biner deteksi banjir ($\ge 750\text{ cm}$) serta skenario uji stres Siaga 1.
 
-\section{Kriteria Keberhasilan}
-Proyek dinyatakan memenuhi sasaran teknis apabila: (1) $\text{MAE} < 15{,}0\text{ cm}$, $\text{RMSE} < 25{,}0\text{ cm}$, $R^2 \ge 0{,}85$ ($t+1, t+3$), serta $R^2 \ge 0{,}75$ ($t+6$); (2) skor klasifikasi status BPBD $\text{Macro-F1} \ge 0{,}80$; (3) rata-rata latensi inferensi tiga model plus TreeSHAP $< 50\text{ ms}$; dan (4) seluruh unit serta integration test pada \texttt{pytest} lulus 100\%.
+% ==================== BAB IV PELAKSANAAN PROYEK ====================
+\chapter{Pelaksanaan dan Implementasi Sistem}
 
-% ==================== BAB III PELAKSANAAN PROYEK ====================
-\chapter{Pelaksanaan Proyek}
+\section{Perumusan Matematis dan Definisi Metrik}
+Misalkan pada jam ke-$t$, sistem menerima vektor pembacaan elevasi tiga pos pantau:
+\[
+\mathbf{s}_t = \bigl[H_{\text{kat}}(t),\; H_{\text{dep}}(t),\; H_{\text{mgg}}(t)\bigr]^\top \in \mathbb{R}^3.
+\]
+Dari riwayat jendela historis $\mathcal{W}_t = \{\mathbf{s}_{t-12}, \dots, \mathbf{s}_t\}$, operator transformasi fitur $\Phi(\cdot)$ membentuk vektor masukan $\mathbf{x}_t = \Phi(\mathcal{W}_t) \in \mathbb{R}^{31}$. Untuk setiap horizon $k \in \{1, 3, 6\}$ jam, tugas peramalan dirumuskan sebagai pemelajaran fungsi langsung terpisah:
+\begin{equation}
+\hat{y}_{t+k} = f_k(\mathbf{x}_t) \approx H_{\text{mgg}}(t+k).
+\end{equation}
+Sementara itu, pada varian \textit{Residual/Delta} model memprediksi perubahan $\hat{\Delta}_{t+k} = g_k(\mathbf{x}_t)$ sehingga $\hat{y}_{t+k} = H_{\text{mgg}}(t) + \hat{\Delta}_{t+k}$, dan pada varian \textit{Hybrid Ridge+LightGBM}, keluaran dibangun melalui penjumlahan komponen linier dan koreksi residual pohon: $\hat{y}_{t+k} = f^{\text{Ridge}}_k(\mathbf{x}_t) + r^{\text{LGBM}}_k(\mathbf{x}_t)$.
 
-\section{Pengumpulan Data dan Kalibrasi Hidrograf}
-\subsection{Sumber dan Mekanisme Pembangkitan Data}
-Tahap awal pelaksanaan berfokus pada penyediaan dataset runtun waktu per jam yang merepresentasikan dinamika aliran sungai dari Bogor hingga Jakarta Pusat. Karena keterbatasan akses langsung ke API telemetri internal Dinas SDA/BPBD DKI Jakarta selama pengembangan prototipe, data dibangkitkan melalui skrip deterministik \texttt{src/data/fetch\_ciliwung\_data.py} dengan penguncian \texttt{np.random.seed(42)} agar eksperimen dapat diulang secara identik.
-
-Dataset mencakup rentang pengamatan kontinu selama \textbf{181 hari (4.344 jam)} dari 1 Januari 2024 pukul 00:00 hingga 30 Juni 2024 pukul 23:00. Model pembangkit sinyal dirancang mengikuti parameter hidrologi DAS Ciliwung pada tiga titik pantau strategis:
-\begin{enumerate}
-    \item \textbf{Pos Hulu (Bendung Katulampa):} Memiliki elevasi dasar normal sekitar $35\text{ cm}$ dengan siklus harian (diurnal) beramplitudo $5\text{ cm}$ serta derau pengukuran $\mathcal{N}(0, 3^2)$:
+Kinerja evaluasi diukur memakai dua kelompok metrik:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Metrik Regresi Kontinu \& Efisiensi Hidrologi:}
     \[
-        H_{\text{kat}}(t) = 35 + 5\sin\!\left(\frac{2\pi t}{24}\right) + \epsilon_{\text{kat}}(t) + \sum_{i=1}^{12} \Delta H_i(t)
+    \text{MAE} = \frac{1}{N}\sum_{i=1}^N |y_i - \hat{y}_i|, \quad
+    \text{RMSE} = \sqrt{\frac{1}{N}\sum_{i=1}^N (y_i - \hat{y}_i)^2}, \quad
+    \text{NSE} = 1 - \frac{\sum_{i=1}^N (y_i - \hat{y}_i)^2}{\sum_{i=1}^N (y_i - \bar{y})^2},
     \]
-    Di antara aliran dasar tersebut, disuntikkan \textbf{12 episode hujan lebat hulu} berbentuk kurva hidrograf $\Delta H_i(t) = P_i \sin^2(\pi (t - t_{0,i}) / D_i)$ dengan durasi $D_i$ antara 15 sampai 40 jam dan tinggi lonjakan puncak $P_i$ antara $+85\text{ cm}$ sampai $+220\text{ cm}$ (mencakup skenario Siaga 3, Siaga 2, dan Siaga 1 hulu). Nilai ketinggian dijepit secara fisik pada rentang $15{,}0\text{--}260{,}0\text{ cm}$.
-    \item \textbf{Pos Tengah (Pos Pantau Depok):} Menerima gelombang rambatan air dari Katulampa setelah jeda waktu $\tau_1 = 3\text{ jam}$ dengan faktor peredaman aliran $0{,}95$, tambahan elevasi dasar $90\text{ cm}$, fluktuasi lokal $8\sin(2\pi t/24)$, dan derau $\mathcal{N}(0, 4^2)$, lalu dijepit pada rentang $80{,}0\text{--}420{,}0\text{ cm}$:
+    serta indeks Kling--Gupta \cite{gupta2009}:
     \[
-        H_{\text{dep}}(t) = 90 + 0{,}95\, H_{\text{kat}}(t - 3) + 8\sin\!\left(\frac{2\pi t}{24}\right) + \epsilon_{\text{dep}}(t)
+    \text{KGE} = 1 - \sqrt{(r - 1)^2 + \left(\frac{\sigma_{\hat{y}}}{\sigma_y} - 1\right)^2 + \left(\frac{\mu_{\hat{y}}}{\mu_y} - 1\right)^2}.
     \]
-    \item \textbf{Pos Hilir (Pintu Air Manggarai):} Menerima debit kiriman dari Depok setelah jeda tambahan $\tau_2 = 4\text{ jam}$ (sehingga total waktu rambat kumulatif hulu ke hilir adalah 7 jam) pada skala peil schaal DKI Jakarta berdasar $510\text{ cm}$, penguatan lokal $1{,}05$, pengaruh pasang surut serta limpasan perkotaan $12\sin(2\pi t/24)$, dan derau $\mathcal{N}(0, 5^2)$:
+    \item \textbf{Metrik Peringatan Banjir Biner ($\ge 750\text{ cm}$):} Dengan tabel kontingensi $(\text{TP}, \text{FP}, \text{FN}, \text{TN})$, dihitung:
     \[
-        H_{\text{mgg}}(t) = 510 + 1{,}05\, H_{\text{dep}}(t - 4) + 12\sin\!\left(\frac{2\pi t}{24}\right) + \epsilon_{\text{mgg}}(t)
+    \text{POD} = \frac{\text{TP}}{\text{TP}+\text{FN}}, \quad
+    \text{FAR} = \frac{\text{FP}}{\text{TP}+\text{FP}}, \quad
+    \text{CSI} = \frac{\text{TP}}{\text{TP}+\text{FP}+\text{FN}}.
     \]
-\end{enumerate}
-
-Untuk meniru gangguan transmisi sensor lapangan (seperti putusnya sinyal pemancar atau perawatan alat), disisipkan pula \textit{missing values} acak sekitar $1{,}0\text{--}1{,}5\%$ per kolom, menghasilkan \textbf{54 nilai hilang} pada Katulampa, \textbf{57} pada Depok, dan \textbf{34} pada Manggarai (total 145 sel kosong) di berkas mentah \texttt{data/raw/ciliwung\_water\_levels\_raw.csv}.
-
-\subsection{Deskripsi Variabel dan Ambang Status Siaga Resmi}
-Setiap rekaman per jam memuat stempel waktu beserta pembacaan TMA dalam sentimeter dan pemetaan status BPBD DKI Jakarta yang didefinisikan secara terpusat di \texttt{src/config.py}. Struktur variabel dan batas status ditampilkan pada Tabel \ref{tab:variabel} dan Tabel \ref{tab:bpbd}.
-
-\begin{table}[H]
-\centering
-\caption{Daftar Variabel Dataset Sungai Ciliwung}
-\label{tab:variabel}
-\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{C{0.7cm} L{3.2cm} C{2.0cm} L{6.8cm}}
-\toprule
-\textbf{No} & \textbf{Nama Variabel} & \textbf{Tipe Data} & \textbf{Deskripsi dan Peran dalam Pipeline} \\
-\midrule
-1 & \texttt{timestamp} & Datetime & Stempel waktu pencatatan per jam (1 Jan s/d 30 Jun 2024) \\
-2 & \texttt{katulampa\_cm} & Float & TMA Bendung Katulampa, pos hulu Bogor (variabel prediktor) \\
-3 & \texttt{depok\_cm} & Float & TMA Pos Pantau Depok, pos tengah (variabel prediktor) \\
-4 & \texttt{manggarai\_cm} & Float & TMA Pintu Air Manggarai, pos hilir (prediktor \& target $t+k$) \\
-5 & \texttt{status\_siaga} & Integer & Kode status BPBD DKI: 4 Normal, 3 Waspada, 2 Kritis, 1 Bencana \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[H]
-\centering
-\caption{Pemetaan Ambang Batas Resmi Status Siaga Pintu Air Manggarai}
-\label{tab:bpbd}
-\small
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{C{1.4cm} L{3.6cm} C{3.6cm} L{4.2cm}}
-\toprule
-\textbf{Kode} & \textbf{Label Status} & \textbf{Rentang TMA (cm)} & \textbf{Tindakan Sistem Streaming} \\
-\midrule
-4 & Siaga 4 (Normal) & $\text{TMA} < 750{,}0$ & Pencatatan telemetri dan proyeksi rutin \\
-3 & Siaga 3 (Waspada) & $750{,}0 \le \text{TMA} < 850{,}0$ & Penandaan status kuning pada dashboard \\
-2 & Siaga 2 (Kritis) & $850{,}0 \le \text{TMA} < 950{,}0$ & Pencatatan alarm otomatis ke \texttt{system\_alert\_logs} \\
-1 & Siaga 1 (Bencana) & $\text{TMA} \ge 950{,}0$ & Peringatan kritis level tertinggi di dashboard \& log \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{Exploratory Data Analysis (EDA)}
-\subsection{Statistik Deskriptif dan Ketimpangan Kelas}
-Eksplorasi dilakukan pada \texttt{notebooks/01\_eda\_hydrology.ipynb} menggunakan data bersih hasil pemrosesan. Tabel \ref{tab:stat_eda} merangkum penyebaran ketinggian air ketiga stasiun beserta proporsi kelas status di Manggarai.
-
-\begin{table}[H]
-\centering
-\caption{Statistik Deskriptif Tiga Pos Pantau (4.344 Jam Bersih)}
-\label{tab:stat_eda}
-\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{L{3.2cm} C{1.6cm} C{1.8cm} C{1.6cm} L{4.7cm}}
-\toprule
-\textbf{Stasiun} & \textbf{Min (cm)} & \textbf{Rerata (cm)} & \textbf{Maks (cm)} & \textbf{Karakteristik \& Distribusi} \\
-\midrule
-Katulampa (Hulu) & 21,2 & 40,57 & 250,3 & Normal sekitar 35 cm, puncak banjir hulu $>200$ cm \\
-Depok (Tengah) & 94,7 & 128,49 & 326,4 & Debit kiriman hulu ditambah tangkapan lokal \\
-Manggarai (Hilir) & 598,8 & 644,85 & 855,0 & 4.246 Normal (97,74\%), 95 Waspada (2,19\%), 3 Kritis (0,07\%), 0 Bencana \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Proporsi kelas status di Pintu Air Manggarai memperlihatkan ketimpangan sangat tajam: kondisi Normal mendominasi $97{,}74\%$ waktu pemantauan, sedangkan kondisi Waspada dan Kritis masing-masing hanya $2{,}19\%$ dan $0{,}07\%$. Konsekuensinya, penggunaan metrik akurasi biasa pada klasifikasi status akan menyesatkan karena tebakan konstan "Normal" saja sudah memberi akurasi di atas $97\%$. Oleh sebab itu, proyek menetapkan \textbf{Macro-Averaged F1-Score} sebagai metrik wajib evaluasi klasifikasi status agar kesalahan pada fase banjir tetap berbobot setara.
-
-\subsection{Validasi Jeda Rambat Air melalui Korelasi Silang Posisional}
-Analisis korelasi silang (\textit{Cross-Correlation Function} / CCF) pada rentang lag $\tau \in [0, 15]\text{ jam}$ dilakukan di \texttt{src/data/clean\_data.py} dan disinkronkan dengan sel ke-8 pada \texttt{notebooks/01\_eda\_hydrology.ipynb}. Pada iterasi awal pengembangan, fungsi CCF sempat keliru memakai irisan \texttt{series\_x.iloc[:-lag].corr(series\_y.iloc[lag:])}. Di dalam Pandas, pemanggilan \texttt{.corr()} menyelaraskan kedua objek \texttt{Series} berdasarkan label indeksnya alih-alih posisi elemennya, sehingga pergeseran lag terhapus otomatis dan terus mengembalikan nilai korelasi lag-0 ($R = 0{,}893$; $0{,}833$; $0{,}621$).
-
-Setelah dilakukan audit kode, rumus diperbaiki menjadi pergeseran posisional \texttt{series\_x.\allowbreak shift(lag).\allowbreak corr(series\_y)}. Pengukuran ulang menghasilkan kurva korelasi silang yang selaras secara fisik dengan desain DAS Ciliwung:
-\begin{itemize}
-    \item \textbf{Katulampa ke Depok:} Puncak korelasi tercapai tepat pada \textbf{Lag +3 jam} dengan koefisien $R = 0{,}9663$.
-    \item \textbf{Depok ke Manggarai:} Puncak korelasi tercapai tepat pada \textbf{Lag +4 jam} dengan koefisien $R = 0{,}9455$.
-    \item \textbf{Katulampa ke Manggarai (Kumulatif):} Puncak korelasi tercapai tepat pada \textbf{Lag +7 jam} dengan koefisien $R = 0{,}8851$.
-\end{itemize}
-Pembuktian CCF tersebut memberi landasan empiris langsung bagi rekayasa fitur: jendela histori hulu minimal harus merentang sejauh 8 jam ke belakang agar seluruh informasi perjalanan gelombang banjir ke Manggarai tertangkap oleh model.
-
-\section{Data Preprocessing dan Feature Engineering}
-\subsection{Penanganan Nilai Hilang dan Pencilan}
-Tahap prapemrosesan di \texttt{src/data/clean\_data.py} mengindeks data berdasarkan kolom waktu \texttt{timestamp} lalu menerapkan \textbf{interpolasi linier berbasis waktu} (\texttt{interpolate(\allowbreak method="time")}), dilanjutkan \texttt{bfill().\allowbreak ffill()} sebagai pengaman tepi bila kekosongan terjadi di baris pertama atau terakhir. Metode ini dipilih dibanding pengisian nilai rata-rata global karena ketinggian muka air bersifat kontinu secara fisik: mengganti nilai hilang pada puncak banjir dengan rata-rata musiman justru akan menciptakan jurang palsu pada kurva hidrograf. Setelah proses ini, seluruh 145 sel kosong terisi bersih (0 \textit{missing values}).
-
-Adapun nilai-nilai ekstrem saat gelombang banjir tidak dipangkas sebagai pencilan (\textit{outlier}), karena lonjakan tersebut merupakan sinyal fenomena hidrometeorologi yang memang menjadi target deteksi sistem peringatan dini.
-
-\subsection{Rekayasa 31 Fitur Spatio-Temporal (\texttt{lag\_builder.py})}
-Agar model pohon keputusan dapat mempelajari pola pergerakan gelombang air secara runtun waktu, modul tunggal \texttt{src/features/lag\_builder.py} mengonversi 3 kolom telemetri dasar dan kolom waktu menjadi \textbf{31 fitur independen} (tercatat berurutan di \texttt{results/models/feature\_columns.json}). Desain penyatuan fungsi \texttt{build\_spatio\_temporal\_features} dengan parameter \texttt{is\_training=True/False} menjamin rumus yang dipakai saat pelatihan identik dengan saat \textit{streaming} daring (\textit{zero training-serving skew}). Rincian ke-31 fitur dikelompokkan pada Tabel \ref{tab:fitur31}.
-
-\begin{table}[H]
-\centering
-\caption{Rincian 31 Fitur Spatio-Temporal pada \texttt{lag\_builder.py}}
-\label{tab:fitur31}
-\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{L{3.5cm} C{1.3cm} L{4.6cm} L{3.6cm}}
-\toprule
-\textbf{Kelompok Fitur} & \textbf{Jumlah} & \textbf{Nama Kolom} & \textbf{Justifikasi Hidrologis} \\
-\midrule
-TMA Aktual & 3 & \texttt{katulampa\_cm}, \texttt{depok\_cm}, \texttt{manggarai\_cm} & Kondisi dasar tiga pos pada waktu $t$ \\
-Lag Hulu (Katulampa) & 8 & \texttt{katulampa\_lag\_1h} s/d \texttt{8h} & Memetakan rambatan 7 jam menuju Manggarai \\
-Lag Tengah (Depok) & 5 & \texttt{depok\_lag\_1h} s/d \texttt{5h} & Menangkap gelombang transit 4 jam sebelum tiba di hilir \\
-Lag Hilir (Autoregressive) & 3 & \texttt{manggarai\_lag\_1h} s/d \texttt{3h} & Membaca inersia tren muka air lokal terkini \\
-Laju Kenaikan Air ($\Delta H$) & 5 & \texttt{diff\_1h} (3 pos) \& \texttt{diff\_3h} (Katulampa, Depok) & Membedakan fase debit naik vs fase surut \\
-Statistik Bergerak 6 Jam & 5 & \texttt{roll\_mean\_6h} (3 pos) \& \texttt{roll\_max\_6h} (Katulampa, Depok) & Menangkap volume akumulasi gelombang dan meredam derau sesaat \\
-Siklus Diurnal Jam & 2 & \texttt{hour\_sin}, \texttt{hour\_cos} & Mengodekan periode harian 24 jam secara kontinu \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Ketika mode pelatihan aktif (\texttt{is\_training=True}), sistem menambahkan tiga kolom target masa depan dengan pergeseran negatif (\texttt{manggarai\_cm.shift(-1)}, \texttt{shift(-3)}, dan \texttt{shift(-6)}). Pemotongan baris \texttt{NaN} akibat 8 langkah lag awal serta 6 langkah target akhir mengurangi 4.344 baris menjadi \textbf{4.330 baris siap-latih} bersih.
-
-\subsection{Keputusan Scaling, Ketidakseimbangan Kelas, dan Pembagian Data}
-Tiga keputusan metode prapemrosesan ditetapkan untuk menjaga validitas deret waktu:
-\begin{enumerate}
-    \item \textbf{Tanpa Penskalaan untuk Model Pohon:} LightGBM dan Random Forest bekerja berdasarkan ambang batas partisi fitur sehingga invarian terhadap skala monotonik. Khusus pembanding \textit{Ridge Regression}, penskalaan \texttt{StandardScaler} dibungkus dalam \texttt{sklearn.pipeline.make\_pipeline} agar statistik rata-rata dan simpangan baku dihitung hanya dari data latih.
-    \item \textbf{Penolakan SMOTE:} Teknik \textit{oversampling} sintetis seperti SMOTE tidak digunakan karena interpolasi acak antar-baris akan merusak ketergantungan urutan waktu dan menciptakan kebocoran informasi.
-    \item \textbf{Pemisahan Kronologis Ketat:} Seluruh 4.330 baris dibagi berurutan tanpa pengacakan (\textit{no shuffling}). Sebanyak \textbf{80\% pertama (3.464 baris)} ditetapkan sebagai \textit{train-pool}, yang dipecah lagi secara kronologis menjadi \textbf{2.944 baris \textit{sub-train}} dan \textbf{520 baris \textit{validation slice}} (15\% akhir \textit{train-pool}) untuk penyetelan hyperparameter serta \textit{early stopping}. Sisa \textbf{20\% terakhir (866 baris)} dikunci utuh sebagai \textit{Hold-Out Test Set}.
-\end{enumerate}
-
-\section{Pengembangan Model, Tuning, dan Validasi}
-\subsection{Strategi Direct Multi-Step dan Konfigurasi LightGBM}
-Peramalan horizon jam ke depan menerapkan pendekatan \textbf{Direct Multi-Step}: tiga model regresi terpisah dilatih langsung memetakan vektor fitur waktu $t$ ke target $y_{t+1}$, $y_{t+3}$, dan $y_{t+6}$. Strategi ini dipilih dibanding peramalan rekursif (memakai prediksi $\hat{y}_{t+1}$ untuk menghitung $\hat{y}_{t+2}$ dan seterusnya) guna menghindari akumulasi kesalahan bertingkat serta ketidaktersediaan nilai masa depan Katulampa dan Depok.
-
-Konfigurasi awal pada \texttt{src/config.py} menetapkan \texttt{objective="regression"} (L2 loss), \texttt{metric="rmse"}, \texttt{boosting\_type="gbdt"}, \texttt{subsample=0.85}, \texttt{colsample\_bytree=0.85}, \texttt{random\_state=42}, serta \texttt{n\_jobs=1} untuk menjaga kestabilan penjadwalan CPU dan kompatibilitas runtime OpenMP di Windows. Sebagai tolok ukur objektif pada irisan uji yang sama, turut dilatih tiga algoritma pembanding di \texttt{src/models/train\_lightgbm.py}:
-\begin{itemize}
-    \item \textbf{Persistence Baseline:} Prediksi naif $\hat{y}_{t+k} = H_{\text{manggarai}}(t)$ yang mengasumsikan tinggi muka air tidak berubah.
-    \item \textbf{Ridge Regression:} Regresi linier terregularisasi L2 ($\alpha = 1{,}0$) dalam pipeline \texttt{StandardScaler}.
-    \item \textbf{Random Forest:} Ansambel 100 pohon (\texttt{n\_estimators=100}, \texttt{max\_depth=10}, \texttt{random\_state=42}).
 \end{itemize}
 
-\subsection{Hyperparameter Tuning dan Pelatihan Ulang}
-Fungsi \texttt{tune\_lightgbm\_params} mengevaluasi 8 kombinasi hyperparameter per horizon pada \textit{validation slice} kronologis (520 baris): $\text{learning\_rate} \in \{0{,}03;\; 0{,}05\}$, $\text{max\_depth} \in \{4, 6\}$, dan $\text{num\_leaves} \in \{15, 31\}$, dengan batas maksimal 600 pohon serta \textit{early stopping} (\texttt{stopping\_rounds=30}). Kriteria pemenang didasarkan pada nilai RMSE validasi terendah.
+\section{Karakterisasi Simulator Data dan Batas Derau Teoretis}
+Skrip pembangkit \texttt{src/data/fetch\_ciliwung\_data.py} (\textit{seed} 42) memproduksi deret waktu per jam selama 182 hari tahun kabisat 2024 dari tanggal \textbf{1 Januari 2024 pukul 00:00 WIB hingga 30 Juni 2024 pukul 23:00 WIB}, menghasilkan tepat \textbf{4.368 baris pengamatan} ($31+29+31+30+31+30 = 182\text{ hari}$). Koreksi kalender kabisat ini memperbaiki inkonsistensi versi awal yang sempat mencatat 4.344 jam (181 hari).
 
-Setelah kombinasi parameter terbaik dan jumlah iterasi optimal ditemukan untuk masing-masing horizon, model dilatih ulang di atas seluruh 80\% \textit{train-pool} (3.464 baris) memakai tepat \texttt{best\_rounds} iterasi, lalu diekspor ke berkas teks native LightGBM (\texttt{lightgbm\_t1.txt}, \texttt{lightgbm\_t3.txt}, dan \texttt{lightgbm\_t6.txt}). Penyimpanan format teks ini meniadakan kebutuhan \texttt{pickle}/\texttt{joblib} yang rentan rusak antar-versi pustaka.
+Hidrograf hulu Katulampa dibentuk dari elevasi dasar $35\text{ cm}$, siklus diurnal $\pm 5\text{ cm}$ ($\sin(2\pi t/24)$), derau Gaussian $\mathcal{N}(0, 2^2)$, serta 12 puncak badai berbentuk gelombang $\sin^2$ dengan amplitudo antara $90$ hingga $210\text{ cm}$. Gelombang kemudian dirambatkan secara bertahap menurut persamaan berikut:
+\begin{align}
+H_{\text{dep}}(t) &= 90 + 0{,}95\, H_{\text{kat}}(t-3) + 8\sin\!\left(\frac{2\pi t}{24}\right) + \varepsilon_{\text{dep}}(t), \quad \varepsilon_{\text{dep}}(t)\sim\mathcal{N}(0, 4^2), \\
+H_{\text{mgg}}(t) &= 510 + 1{,}05\, H_{\text{dep}}(t-4) + 12\sin\!\left(\frac{2\pi t}{24}\right) + \varepsilon_{\text{mgg}}(t), \quad \varepsilon_{\text{mgg}}(t)\sim\mathcal{N}(0, 5^2).
+\end{align}
 
-\subsection{Validasi Silang 5-Fold TimeSeriesSplit dan Audit TreeSHAP}
-Karena potongan uji 20\% terakhir hanya memuat episode puncak moderat ($784{,}0\text{ cm}$, tanpa kemunculan Siaga 2), keandalan model turut diuji memakai \textbf{5-Fold Expanding Window \texttt{TimeSeriesSplit}} di atas seluruh 4.330 baris data. Pada setiap lipatan ke-$k$, ukuran data latih terus membesar secara kronologis sementara lipatan uji bergerak maju, sehingga perilaku model pada episode banjir awal Februari ($855{,}0\text{ cm}$) ikut terukur secara \textit{out-of-fold}.
-
-Untuk menjelaskan keputusan model, digunakan dua jalur TreeSHAP: audit luring via \texttt{shap.TreeExplainer} pada 300 sampel uji untuk menghasilkan grafik ringkasan (\texttt{results/figures/shap\_summary\_t6.png}), serta atribusi langsung di jalur produksi melalui parameter \texttt{pred\_contrib=True} pada booster LightGBM.
-
-\section{Implementasi Sistem Streaming, Basis Data, dan Dashboard}
-\subsection{Persistensi Basis Data Relasional (\texttt{models.py})}
-Penyimpanan histori pengamatan, ramalan, dan catatan peringatan ditangani melalui SQLAlchemy ORM pada SQLite (\texttt{telemetry.db}). Skema tiga tabel yang didefinisikan pada \texttt{src/database/models.py} diringkas dalam Tabel \ref{tab:skema_db}.
-
-\begin{table}[H]
-\centering
-\caption{Skema Tiga Tabel Basis Data SQLite (\texttt{telemetry.db})}
-\label{tab:skema_db}
-\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{L{3.5cm} L{5.1cm} L{4.6cm}}
-\toprule
-\textbf{Nama Tabel} & \textbf{Kolom Utama} & \textbf{Fungsi Operasional} \\
-\midrule
-\texttt{water\_\allowbreak level\_\allowbreak telemetry} & \texttt{timestamp} (unik), TMA 3 pos, \texttt{rate\_\allowbreak of\_\allowbreak rise}, \texttt{actual\_\allowbreak status} & Menyimpan pembacaan sensor via \texttt{db.merge()} agar pemutaran ulang aman \\
-\texttt{water\_\allowbreak level\_\allowbreak forecasts} & \texttt{created\_at}, \texttt{forecast\_\allowbreak for\_\allowbreak time}, \texttt{horizon\_hours}, \texttt{predicted\_cm}, \texttt{predicted\_status}, \texttt{dominant\_factor} & Menyimpan tiga titik proyeksi ($+1,+3,+6$) dan faktor pemicu TreeSHAP tiap siklus \\
-\texttt{system\_\allowbreak alert\_\allowbreak logs} & \texttt{timestamp}, \texttt{alert\_level}, \texttt{headline}, \texttt{detail\_\allowbreak message}, \texttt{is\_\allowbreak acknowledged} & Mencatat log audit peringatan dini otomatis saat prediksi $t+6$ masuk Siaga 1/2 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Engine Streaming dan Server FastAPI WebSocket}
-Alur pemrosesan \textit{real-time} dijalankan oleh kelas \texttt{TelemetryStreamer} pada \texttt{src/\allowbreak pipeline/\allowbreak streamer.py} dengan langkah kerja per siklus 2 detik (atau pemicu manual):
-\begin{enumerate}
-    \item Mengambil irisan 13 baris terakhir dari buffer CSV bersih di memori agar jendela lag maksimal 8 jam dan jendela \textit{rolling} 6 jam terpenuhi.
-    \item Memanggil \texttt{extract\_online\_feature\_vector} untuk membangun 1 baris matriks fitur berukuran $1 \times 31$.
-    \item Mengeksekusi inferensi tiga model (\texttt{model\_t1}, \texttt{model\_t3}, \texttt{model\_t6}) dan menghitung kontribusi TreeSHAP (\texttt{model\_t6.predict(fv, pred\_contrib=True)}). Fungsi \texttt{summarize\_realtime\_shap} menyortir kontribusi berdasarkan nilai absolut terbesar (mengabaikan elemen bias terakhir) untuk merangkum pemicu dominan.
-    \item Menyimpan hasil telemetri, tiga proyeksi, serta log peringatan (khusus bila proyeksi $t+6$ mencapai Siaga 1 atau Siaga 2) dalam satu transaksi atomik SQLite, disertai \texttt{rollback} apabila terjadi kegagalan penulisan.
-    \item Menyiarkan payload JSON terstruktur ke seluruh klien aktif melalui kanal WebSocket \texttt{/ws}.
+Dari struktur pembangkit di atas, dua sifat analitis dapat diturunkan secara langsung sebelum melatih model apa pun:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Batas Derau Tak Tereduksi (\textit{Irreducible Noise Floor}):} Pada horizon $t+1$ dan $t+3$, nilai $H_{\text{dep}}(t+1-4) = H_{\text{dep}}(t-3)$ dan $H_{\text{dep}}(t-1)$ sudah teramati penuh di waktu $t$. Oleh karena itu, galat minimum teoretis dibatasi oleh $\varepsilon_{\text{mgg}}$ sebesar $\sigma_{t+1,t+3} = 5{,}00\text{ cm}$ ($\text{MAE}_{\text{Gauss}} = 5{,}00\sqrt{2/\pi} = 3{,}99\text{ cm}$). Pada horizon $t+6$, prediksi bergantung pada $H_{\text{dep}}(t+2)$ yang belum terjadi pada jam $t$, sehingga derau $\varepsilon_{\text{dep}}(t+2)$ ikut terbawa ke Manggarai dengan simpangan baku gabungan:
+    \[
+    \sigma_{t+6} = \sqrt{5{,}0^2 + (1{,}05 \times 4{,}0)^2} = \sqrt{42{,}64} \approx 6{,}53\text{ cm}
+    \quad (\text{MAE}_{\text{Gauss}} \approx 5{,}21\text{ cm}).
+    \]
+    \item \textbf{Rentang Amplitudo dan Kelangkaan Kelas:} Dengan batas maksimum Katulampa sekitar $260\text{ cm}$, batas ekspektasi Manggarai berada di kisaran $510 + 1{,}05(90 + 0{,}95\cdot 260 + 8) + 12 \approx 884\text{ cm}$. Akibatnya, \textbf{Siaga 1 ($\ge 950\text{ cm}$) bernilai 0 baris} dan \textbf{Siaga 2 ($\ge 850\text{ cm}$) hanya 2 baris} dari 4.368 jam. Data hilang yang diinjeksikan dengan probabilitas nominal $1{,}5\%$, $1{,}2\%$, dan $1{,}0\%$ terealisasi sebanyak \textbf{54 baris ($1{,}24\%$) di Katulampa}, \textbf{59 baris ($1{,}35\%$) di Depok}, dan \textbf{32 baris ($0{,}73\%$) di Manggarai}, dengan sebaran akhir Manggarai bersih berupa Siaga 4 (Normal) $=4.269$ baris ($97{,}73\%$), Siaga 3 (Waspada) $=97$ baris ($2{,}22\%$), Siaga 2 (Kritis) $=2$ baris ($0{,}05\%$), serta Siaga 1 $=0$ baris.
 \end{enumerate}
+
+Gambar \ref{fig:eda} menampilkan profil seri waktu ketiga pos pantau lengkap dengan 12 kejadian banjir serta garis batas pemisahan validasi dan uji \textit{hold-out}.
 
 \begin{figure}[H]
-\centering
-\begin{tikzpicture}[
-    node distance=0.45cm and 0.45cm,
-    box/.style={rectangle,draw=black!80,fill=black!5,text=black,rounded corners=3pt,minimum height=1.1cm,text width=2.15cm,align=center,font=\scriptsize},
-    arr/.style={->,>=Stealth,thick,black!80}
-]
-    \node[box] (csv) {Buffer Data\\13 Baris};
-    \node[box,right=of csv] (feat) {Lag Engine\\(31 Fitur)};
-    \node[box,right=of feat] (ml) {LightGBM \texttt{.txt}\\+ \texttt{pred\_contrib}};
-    \node[box,right=of ml] (ws) {FastAPI WS\\\& SQLite DB};
-    \node[box,right=of ws] (ui) {Dashboard\\Minimalis Live};
-    \draw[arr] (csv) -- (feat);
-    \draw[arr] (feat) -- (ml);
-    \draw[arr] (ml) -- (ws);
-    \draw[arr] (ws) -- (ui);
-\end{tikzpicture}
-\caption{Arsitektur Pipeline Streaming dan Inferensi Real-Time}
-\label{fig:arsitektur}
+    \centering
+    \includegraphics[width=0.96\linewidth]{fig01_eda_hydrograph.png}
+    \caption{Profil hidrograf telemetri simulasi DAS Ciliwung (182 hari; 4.368 jam) beserta batas pemisahan data validasi, \textit{hold-out test} ber-\textit{purge}, dan ambang siaga BPBD.}
+    \label{fig:eda}
 \end{figure}
 
-Di sisi backend (\texttt{web/app.py}), manajemen siklus tugas latar belakang memakai dekorator \texttt{@asynccontextmanager} pada fungsi \texttt{lifespan}, dilengkapi penghapusan otomatis klien WebSocket yang terputus dan endpoint pemantauan \texttt{/health}. Di sisi antarmuka (\texttt{web/\allowbreak templates/\allowbreak index.html}), dashboard dibangun bergaya minimalis editorial dengan CSS internal tanpa beban render CDN framework eksternal, menyediakan pemuatan awal dari \texttt{/api/history}, tata letak fokus asimetris (status Manggarai + atribusi TreeSHAP di kiri, pos penyangga hulu dan tabel proyeksi multi-step di kanan), toggle mode terang/gelap, kontrol Jeda/+1 Jam, serta penanganan eksplisit keadaan tunggu maupun gagal muat.
+\section{Analisis Korelasi Silang \textit{Pre-Whitened}}
+Pengukuran korelasi silang (\textit{Cross-Correlation Function}) langsung pada elevasi mentah sering menghasilkan kurva datar berkorelasi tinggi di banyak lag karena adanya autokorelasi siklus harian dan tren banjir lambat. Untuk menguji jeda perambatan kausal tanpa kontaminasi autokorelasi, dihitung \textbf{CCF \textit{pre-whitened}} pada selisih orde pertama $\Delta H_t = H_t - H_{t-1}$ ($N=4.367$) dengan pita signifikansi Bartlett 95\% sebesar $\pm 1{,}96/\sqrt{N} = \pm 0{,}0297$.
 
-\section{Testing dan Validasi Otomatis}
-Untuk memastikan integritas kode sebelum rilis, disusun 6 skenario pengujian terpadu pada \texttt{tests/test\_pipeline.py} menggunakan \texttt{pytest} (dengan direktori dan basis data uji sementara terisolasi agar \texttt{telemetry.db} produksi tidak tercemar). Ringkasan cakupan uji ditunjukkan pada Tabel \ref{tab:pytest}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\linewidth]{fig02_ccf_prewhitened.png}
+    \caption{Perbandingan kurva CCF mentah terhadap CCF \textit{pre-whitened} ($\Delta H$) disertai pita signifikansi 95\% Bartlett ($\pm 0{,}030$).}
+    \label{fig:ccf}
+\end{figure}
 
-\begin{table}[H]
-\centering
-\caption{Daftar Kasus Uji Otomatis pada \texttt{tests/test\_pipeline.py}}
-\label{tab:pytest}
-\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{C{0.7cm} L{4.9cm} L{7.1cm}}
-\toprule
-\textbf{No} & \textbf{Nama Pengujian} & \textbf{Komponen dan Asersi yang Diverifikasi} \\
-\midrule
-1 & \texttt{test\_ccf\_positional\_\allowbreak shift\_detects\_exact\_lag} & Memastikan \texttt{compute\_\allowbreak cross\_\allowbreak correlation} mendeteksi puncak eksak lag $+3$ jam pada sinyal sintetik \\
-2 & \texttt{test\_bpbd\_status\_\allowbreak thresholds\_consistency} & Memverifikasi konsistensi pemetaan skalar vs array pada titik batas 749,9 / 750 / 850 / 950 cm \\
-3 & \texttt{test\_offline\_and\_\allowbreak online\_features\_match} & Membuktikan kesamaan 31 kolom fitur luring dan daring pada baris akhir hingga toleransi $10^{-9}$ \\
-4 & \texttt{test\_online\_feature\_\allowbreak vector\_requires\_\allowbreak minimum\_rows} & Memastikan \texttt{ValueError} terpicu bila panjang buffer kurang dari 9 baris historis \\
-5 & \texttt{test\_fastapi\_core\_\allowbreak endpoints} & Menguji respons HTTP 200 dan struktur JSON pada \texttt{/}, \texttt{/health}, \texttt{/api/history}, dan \texttt{/api/stream/toggle} \\
-6 & \texttt{test\_websocket\_and\_\allowbreak isolated\_db\_persistence} & Menguji koneksi \texttt{WS /ws}, perintah \texttt{"step"}, kelengkapan payload JSON, dan tersimpannya 1 telemetri + 3 ramalan di DB uji \\
-\bottomrule
-\end{tabular}
-\end{table}
+Gambar \ref{fig:ccf} memperlihatkan perbedaan tajam kedua metode. Pada CCF mentah, koefisien korelasi tetap di atas $0{,}60$ dari lag $0$ hingga $8$ jam. Setelah differencing $\Delta H$, puncak tunggal menonjol jelas melampaui pita signifikansi di \textbf{lag $+3$ jam untuk Katulampa$\to$Depok ($r=0{,}6588$)}, \textbf{lag $+4$ jam untuk Depok$\to$Manggarai ($r=0{,}7469$)}, dan \textbf{lag $+7$ jam untuk Katulampa$\to$Manggarai ($r=0{,}5015$)}. Temuan ini mengonfirmasi secara kuantitatif mengapa jendela historis minimum sebesar $8\text{ jam}$ untuk Katulampa wajib disertakan ke dalam matriks fitur.
 
-Eksekusi perintah \texttt{python -m pytest -v} menyatakan ke-6 kasus uji lulus 100\%, disertai inspeksi manual pada \texttt{telemetry.db} (20 baris telemetri dan 60 baris ramalan) serta pengukuran benchmark 100 iterasi inferensi daring di CPU yang menghasilkan rata-rata latensi \textbf{9,39 ms per sampel}.
+\section{Praproses Kausal, Rekayasa 31 Fitur, dan Penyetelan Model}
+Tiga penyempurnaan rekayasa diterapkan untuk menjamin nol kebocoran data:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Imputasi Kausal (\texttt{ffill}):} Modul \texttt{src/data/clean\_data.py} mengganti interpolasi dua arah sebelumnya dengan \textit{forward-fill} murni (\texttt{ffill()}) sehingga setiap nilai kosong hanya diisi dari observasi terakhir di masa lalu---identik dengan operasi waktu nyata. (Verifikasi baris indeks-0 memastikan seluruh kolom awal tidak bernilai kosong.)
+    \item \textbf{Masking Target Observasi Asli:} Nilai target $y_{t+k}$ yang berasal dari baris Manggarai yang awalnya \texttt{NaN} ($32$ baris di data mentah) diberi penanda \texttt{obs\_mgg\_tk = False} dan dikecualikan dari seluruh metrik evaluasi validasi, CV, dan \textit{hold-out}. Pada set uji \textit{hold-out}, dari 871 baris fitur tersisa tepat \textbf{862 baris target observasi asli} per horizon.
+    \item \textbf{Pemisahan Kronologis dengan \textit{Purge Gap} 6 Jam:} Dari total 4.354 baris fitur lengkap (setelah memotong 8 baris lag awal dan 6 baris target akhir), pemisahan 80:20 menempatkan \textit{hold-out test} pada 871 baris terakhir ($25\text{ Mei}$ s.d. $30\text{ Juni 2024}$). Enam baris terakhir sebelum \textit{test} dibuang sehingga himpunan latih bersih berjumlah \textbf{3.477 baris}. Pola \textit{purge gap} 6 jam yang sama diterapkan antara \textit{Sub-Train} ($2.950$ baris) dan \textit{Validation} ($521$ baris), maupun melalui parameter \texttt{TimeSeriesSplit(n\_splits=5, gap=6)}.
+\end{enumerate}
 
-% ==================== BAB IV HASIL DAN PEMBAHASAN ====================
+Selanjutnya, modul tunggal \texttt{src/features/lag\_builder.py} membentuk 31 fitur: 8 lag Katulampa ($t-1\dots t-8$), 5 lag Depok ($t-1\dots t-5$), 3 lag Manggarai ($t-1\dots t-3$), 3 elevasi saat ini, 6 laju perubahan ($\Delta 1\text{j}, \Delta 3\text{j}$ tiap pos), 4 statistik bergulir 6 jam (\textit{mean} dan \textit{max} Katulampa/Manggarai), serta 2 komponen diurnal ($\sin/\cos 2\pi \cdot \text{jam}/24$). Secara matematis, fitur terjauh yang mengakses baris masa lalu adalah \texttt{katulampa\_lag\_8h}, yang mensyaratkan minimal $8+1=9$ baris historis untuk menghasilkan satu vektor valid di baris terakhir. Pada implementasi streaming (\texttt{streamer.py}), sistem mengambil irisan \textbf{buffer 13 baris} sebagai cadangan aman 4 jam tambahan guna mengantisipasi bila kelak dibutuhkan pengisian selisih lokal tanpa mengganggu kinerja memori.
+
+Pada konfigurasi pelatihan, parameter \texttt{"subsample\_freq": 1} diaktifkan di \texttt{src/config.py} agar \texttt{subsample=0.85} berjalan efektif. Penyetelan grid pada \textit{Sub-Train} dan \textit{Validation} ter-\textit{purge} menghasilkan konfigurasi LightGBM optimal (\texttt{learning\_rate=0.03}, \texttt{num\_leaves=15}, \texttt{max\_depth=4}, \texttt{min\_child\_samples=15}, $267$ pohon dengan \textit{early stopping} pada $t+6$, $\text{Val RMSE}=6{,}828\text{ cm}$), $\alpha=1{,}0$ untuk \textit{Tuned Ridge} ($\text{Val RMSE}=6{,}545\text{ cm}$), serta \texttt{max\_depth=10, min\_samples\_leaf=2} untuk \textit{Tuned Random Forest} ($\text{Val RMSE}=7{,}060\text{ cm}$). Gambar \ref{fig:tuning} menunjukkan kurva konvergensi pelatihan yang rapat tanpa gejala \textit{overfitting}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\linewidth]{fig03_tuning_and_learning_curve.png}
+    \caption{Kurva pembelajaran pelatihan vs validasi ter-\textit{purge} (kiri) dan perbandingan RMSE validasi dari empat kandidat grid hiperparameter LightGBM horizon $t+6$ (kanan).}
+    \label{fig:tuning}
+\end{figure}
+
+\section{Arsitektur Pipeline Streaming dan Antarmuka Web}
+Sistem produksi dikemas dalam layanan FastAPI (\texttt{web/app.py}) yang terhubung dengan \texttt{TelemetryStreamer} (\texttt{src/pipeline/streamer.py}) dan tiga model native teks (\texttt{lightgbm\_t1.txt}, \texttt{lightgbm\_t3.txt}, \texttt{lightgbm\_t6.txt}). Setiap siklus kedatangan data membaca irisan 13 baris terakhir, memanggil fungsi tunggal \texttt{extract\_online\_feature\_vector}, mengeksekusi tiga model regresi serta kontribusi TreeSHAP pada $t+6$ via \texttt{pred\_contrib=True}, menyimpan catatan telemetri, tiga baris ramalan, dan \texttt{SystemAlertLog} (jika prediksi $t+6$ masuk kategori Kritis/Bencana) ke SQLite dalam satu transaksi atomik SQLAlchemy, lalu menyiarkan payload JSON melalui WebSocket \texttt{/ws}. Antarmuka web disajikan secara lokal oleh FastAPI dan menggunakan pustaka \texttt{Chart.js} dari CDN untuk merender grafik pembaruan waktu nyata, yang dapat dipindahkan ke bundel lokal apabila diterapkan di jaringan intranet tertutup.
+
+% ==================== BAB V HASIL DAN PEMBAHASAN ====================
 \chapter{Hasil dan Pembahasan}
 
-\section{Hasil Evaluasi Model Multi-Step}
-\subsection{Kinerja Final pada Hold-Out Test dan 5-Fold Cross-Validation}
-Setelah menjalani penyetelan hyperparameter dan pelatihan ulang pada seluruh 80\% \textit{train-pool} (3.464 baris), ketiga model LightGBM diuji pada irisan \textit{Hold-Out Test} (866 jam terakhir, sekitar 36 hari pengamatan yang belum pernah disentuh saat tuning maupun training) serta dievaluasi lintas waktu memakai \textit{5-Fold Expanding Window CV}. Ringkasan lengkap seluruh metrik disajikan pada Tabel \ref{tab:final_metrics}.
+\section{Perbandingan Kinerja Hold-Out dan Posisi terhadap Batas Derau}
+Tabel \ref{tab:holdout-full} menyajikan perbandingan objektif delapan model pada set uji \textit{hold-out} ($n=862$ observasi target asli) untuk ketiga horizon.
 
 \begin{table}[H]
 \centering
-\caption{Performa Final Model LightGBM Multi-Step (Hold-Out Test \& 5-Fold CV)}
-\label{tab:final_metrics}
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{cccccccccc}
+\caption{Evaluasi Kinerja Delapan Model pada Hold-Out Test ($n=862$ Observasi Target Asli)}
+\label{tab:holdout-full}
+\begin{tabular}{@{} L{3.8cm} C{1.1cm} C{1.4cm} C{1.4cm} C{1.4cm} C{1.4cm} C{1.2cm} C{1.2cm} @{}}
 \toprule
-\textbf{Horizon} & \textbf{Iter.} & \textbf{Test MAE} & \textbf{Test RMSE} & \textbf{Test $R^2$} & \textbf{Test F1} & \textbf{CV MAE} & \textbf{CV RMSE} & \textbf{CV $R^2$} & \textbf{CV F1} \\
+\textbf{Model} & \textbf{Horizon} & \textbf{MAE (cm)} & \textbf{RMSE (cm)} & \textbf{$R^2$ / NSE} & \textbf{KGE} & \textbf{POD} & \textbf{CSI} \\
 \midrule
-$t+1$ Jam & 177 & 4,13 cm & 5,28 cm & 0,9398 & 1,0000 & 4,53 cm & 6,24 cm & 0,9518 & 0,8347 \\
-$t+3$ Jam & 134 & 4,17 cm & 5,30 cm & 0,9394 & 1,0000 & 4,55 cm & 6,26 cm & 0,9510 & 0,8357 \\
-$t+6$ Jam & 116 & 5,41 cm & 6,77 cm & 0,9014 & 1,0000 & 5,88 cm & 7,92 cm & 0,9207 & 0,8530 \\
+Seasonal Naive (24j) & $t+1$ & 13,26 & 25,72 & $-0{,}4018$ & 0,3009 & 0,000 & 0,000 \\
+Persistence Baseline & $t+1$ & 8,65 & 10,83 & 0,7515 & 0,8758 & 0,875 & 0,778 \\
+Physical Proxy Ridge & $t+1$ & 5,35 & 6,78 & 0,9026 & 0,9438 & 0,875 & 0,875 \\
+\textbf{Tuned Ridge ($\alpha=1$)} & $t+1$ & \textbf{4,07} & \textbf{5,09} & \textbf{0,9452} & \textbf{0,9685} & \textbf{1,000} & \textbf{1,000} \\
+Tuned Random Forest & $t+1$ & 4,37 & 5,54 & 0,9349 & 0,9593 & 0,875 & 0,875 \\
+Direct LightGBM & $t+1$ & 4,28 & 5,44 & 0,9374 & 0,9557 & 0,875 & 0,875 \\
+Delta LightGBM & $t+1$ & 4,71 & 6,04 & 0,9227 & 0,9478 & 0,750 & 0,750 \\
+Hybrid Ridge+LGBM & $t+1$ & 4,09 & 5,13 & 0,9443 & 0,9675 & 1,000 & 1,000 \\
+\midrule
+Seasonal Naive (24j) & $t+3$ & 13,25 & 25,72 & $-0{,}3992$ & 0,3016 & 0,000 & 0,000 \\
+Persistence Baseline & $t+3$ & 12,86 & 16,60 & 0,4183 & 0,7076 & 0,625 & 0,500 \\
+Physical Proxy Ridge & $t+3$ & 5,48 & 6,96 & 0,8978 & 0,9385 & 0,875 & 0,875 \\
+\textbf{Tuned Ridge ($\alpha=1$)} & $t+3$ & \textbf{4,07} & \textbf{5,11} & \textbf{0,9449} & \textbf{0,9664} & \textbf{1,000} & \textbf{1,000} \\
+Tuned Random Forest & $t+3$ & 4,40 & 5,57 & 0,9344 & 0,9596 & 0,875 & 0,875 \\
+Direct LightGBM & $t+3$ & 4,26 & 5,40 & 0,9383 & 0,9577 & 0,875 & 0,875 \\
+Hybrid Ridge+LGBM & $t+3$ & 4,11 & 5,15 & 0,9438 & 0,9680 & 0,875 & 0,875 \\
+\midrule
+Seasonal Naive (24j) & $t+6$ & 13,25 & 25,72 & $-0{,}3938$ & 0,3033 & 0,000 & 0,000 \\
+Persistence Baseline & $t+6$ & 20,05 & 25,39 & $-0{,}3582$ & 0,3046 & 0,250 & 0,154 \\
+Physical Proxy Ridge & $t+6$ & 7,69 & 9,66 & 0,8035 & 0,8668 & 1,000 & 1,000 \\
+\textbf{Tuned Ridge ($\alpha=1$)} & $t+6$ & \textbf{5,25} & \textbf{6,52} & \textbf{0,9105} & \textbf{0,9415} & 0,875 & 0,875 \\
+Tuned Random Forest & $t+6$ & 5,55 & 6,96 & 0,8981 & 0,9357 & 0,875 & 0,875 \\
+Direct LightGBM & $t+6$ & 5,38 & 6,72 & 0,9048 & 0,9380 & 0,875 & 0,875 \\
+Delta LightGBM & $t+6$ & 5,97 & 7,63 & 0,8774 & 0,9323 & 0,875 & 0,875 \\
+Hybrid Ridge+LGBM & $t+6$ & 5,35 & 6,65 & 0,9069 & 0,9470 & 0,875 & 0,875 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Seluruh sasaran kinerja proyek terlampaui dengan selisih lebar. Pada horizon $t+1$ dan $t+3$ jam, kesalahan absolut rata-rata bertahan stabil di $4{,}13\text{ cm}$ dan $4{,}17\text{ cm}$ dengan koefisien determinasi di atas $0{,}939$. Kinerja hampir identik antara $+1$ dan $+3$ jam tersebut konsisten secara hidrologis: pada rentang 1 sampai 3 jam ke depan, gelombang dari Pos Depok (jeda tempuh 4 jam) sudah tercatat masuk ke dalam fitur lag sehingga sinyal hulu masih sangat presisi.
+Dari Tabel \ref{tab:holdout-full}, terungkap tiga pola ilmiah penting:
+\begin{enumerate}[leftmargin=1.5em]
+    \item Seluruh model terlatih menurunkan RMSE horizon $t+6$ dari $25{,}39\text{ cm}$ (\textit{Persistence}, $R^2=-0{,}36$) menjadi $6{,}52\text{--}6{,}96\text{ cm}$ ($R^2 \ge 0{,}898$), atau penurunan galat sebesar \textbf{73,5\%} pada Direct LightGBM ($6{,}72\text{ cm}$). Nilai $\text{Physical Proxy Ridge}$ ($9{,}66\text{ cm}$) membuktikan bahwa penambahan fitur kinematik ($\Delta H$, \textit{rolling}, dan komponen diurnal) memangkas $\text{RMSE}$ sekitar $3\text{ cm}$ dibandingkan hanya mengandalkan vektor lag fisik mentah.
+    \item \textbf{Kejujuran atas Dominasi Tuned Ridge di Simulator Linier:} Karena persamaan pembangkit utama bersifat aditif-linier dengan batas derau teoretis $\sigma_{t+1,t+3}=5{,}00\text{ cm}$ dan $\sigma_{t+6}=6{,}53\text{ cm}$, \textit{Tuned Ridge} langsung menyentuh batas dasar tersebut ($5{,}09\text{ cm}$ di $t+1$; $5{,}11\text{ cm}$ di $t+3$; $6{,}52\text{ cm}$ di $t+6$). Perbedaan skor absolut antara Tuned Ridge dan Hybrid/Direct LightGBM berkisar $0{,}13\text{--}0{,}21\text{ cm}$, menunjukkan bahwa model pohon telah mendekati batas informasi yang secara fisik bisa diprediksi oleh data.
+    \item \textbf{Kalibrasi Ketidakpastian Kuantil (P10--P90):} Evaluasi interval kuantil nominal 80\% oleh LightGBM mencatat cakupan empiris (\textbf{PICP}) sebesar \textbf{74,83\%} ($t+1$, lebar rata-rata $\text{MPIW}=13{,}43\text{ cm}$), \textbf{74,25\%} ($t+3$, $\text{MPIW}=12{,}67\text{ cm}$), dan \textbf{75,75\%} ($t+6$, $\text{MPIW}=16{,}16\text{ cm}$). Cakupan sedikit di bawah nominal 80\% ini lazim terjadi pada kuantil pohon non-konformal dan mudah dikalibrasi ulang memakai \textit{conformalized quantile regression} apabila diimplementasikan pada sensor aktual.
+\end{enumerate}
 
-Memasuki horizon peringatan dini $t+6$ jam, galat meningkat wajar menjadi $\text{MAE} = 5{,}41\text{ cm}$ ($\text{RMSE} = 6{,}77\text{ cm}$, $R^2 = 0{,}9014$), yang tetap jauh di bawah ambang sasaran proyek ($\text{MAE} < 15{,}0\text{ cm}$, $\text{RMSE} < 25{,}0\text{ cm}$, dan $R^2 \ge 0{,}75$). Kenaikan error sekitar $1{,}24\text{ cm}$ dibanding $t+3$ terjadi karena gelombang banjir pada $t+6$ baru melintasi Katulampa pada $t-1$ jam (total waktu rambat 7 jam), sehingga terdapat tambahan ketidakpastian derau tangkapan air lokal di Depok dan Manggarai yang belum terbentuk pada waktu $t$.
+\section{Validasi Silang 5-Fold dan Solusi Masalah Ekstrapolasi Pohon}
+Pengujian pada \textbf{5-Fold Expanding-Window Cross-Validation (\texttt{gap=6} jam)} mengungkap fenomena metodologis berharga yang kerap luput dari evaluasi \textit{hold-out} tunggal. Tabel \ref{tab:cv-summary} dan Gambar \ref{fig:cv} merangkum performa rata-rata antar-lipatan beserta diagnosis khusus pada Lipatan-1 (Fold 1).
 
-Hal krusial yang perlu ditafsirkan secara kritis adalah skor $\text{Test Macro-F1} = 1{,}0000$ pada ketiga horizon di irisan \textit{Hold-Out}. Angka sempurna itu muncul karena pada 866 jam terakhir dataset, TMA Manggarai hanya memuncak sampai $784{,}0\text{ cm}$ (memuat transisi kelas Normal dan Siaga 3 Waspada, tanpa satu pun sampel Siaga 2 Kritis). Sebaliknya, pengujian \textit{5-Fold Expanding Window CV} yang menguji seluruh periode termasuk puncak $855{,}0\text{ cm}$ mencatat rata-rata $\text{Macro-F1}$ antara \textbf{0,8347 hingga 0,8530}, yang tetap melampaui batas target $0{,}80$ dan memberi gambaran generalisasi yang lebih realistis.
+\begin{table}[H]
+\centering
+\small
+\caption{Rekapitulasi Kinerja 5-Fold TimeSeriesSplit (gap=6 Jam) dan Ekstrapolasi Puncak Fold 1}
+\label{tab:cv-summary}
+\begin{tabular}{@{} L{3.6cm} C{2.1cm} C{2.1cm} C{2.1cm} C{1.8cm} C{2.5cm} @{}}
+\toprule
+\textbf{Model} & \textbf{CV $t+1$ RMSE (Mean$\pm$SD)} & \textbf{CV $t+3$ RMSE (Mean$\pm$SD)} & \textbf{CV $t+6$ RMSE (Mean$\pm$SD)} & \textbf{Fold 1 $t+6$ RMSE (cm)} & \textbf{Puncak Pred Fold 1 (Aktual 851,1)} \\
+\midrule
+Persistence & 11,25 $\pm$ 0,35 & 17,77 $\pm$ 0,68 & 28,69 $\pm$ 1,70 & 29,05 & 851,10 \\
+\textbf{Tuned Ridge} & \textbf{5,08 $\pm$ 0,09} & \textbf{5,05 $\pm$ 0,08} & \textbf{6,54 $\pm$ 0,11} & \textbf{6,58} & 848,46 \\
+Tuned Random Forest & 6,14 $\pm$ 1,45 & 6,21 $\pm$ 1,62 & 7,69 $\pm$ 1,14 & 9,69 & 791,44 \\
+Direct LightGBM & 6,17 $\pm$ 1,52 & 6,15 $\pm$ 1,71 & 7,74 $\pm$ 1,87 & 11,07 & \textit{775,17} \\
+Delta LightGBM & 6,16 $\pm$ 0,80 & 6,75 $\pm$ 1,10 & 8,62 $\pm$ 1,07 & 10,43 & 816,54 \\
+\textbf{Hybrid Ridge+LGBM} & \textbf{5,14 $\pm$ 0,09} & \textbf{5,15 $\pm$ 0,07} & \textbf{6,73 $\pm$ 0,18} & \textbf{6,98} & \textbf{850,53} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[H]
-\centering
-\includegraphics[width=0.96\textwidth]{multistep_forecast_evaluation.png}
-\caption{Evaluasi Peramalan Multi-Step pada Puncak Hold-Out Test (Atas) dan Episode Banjir Out-of-Fold CV (Bawah)}
-\label{fig:forecast_eval}
+    \centering
+    \includegraphics[width=0.98\linewidth]{fig04_cv_horizon_comparison.png}
+    \caption{Dinamika RMSE validasi silang antar-lipatan pada horizon $t+6$ (kiri) yang memperlihatkan kegagalan ekstrapolasi Direct LightGBM di Fold 1 ($11{,}07\text{ cm}$) serta perbaikannya melalui Hybrid Ridge+LightGBM ($6{,}98\text{ cm}$), dan perbandingan rata-rata lintas horizon (kanan).}
+    \label{fig:cv}
 \end{figure}
 
-Gambar \ref{fig:forecast_eval} memperlihatkan perilaku kurva prediksi pada dua skenario kunci. Pada panel atas (sekitar 20 Juni 2024 di \textit{Hold-Out Test}), kurva prediksi $t+1$, $t+3$, dan $t+6$ bergerak beriringan mengikuti kurva aktual melewati garis Siaga 3 ($750\text{ cm}$) tanpa keterlambatan fase yang berarti. Panel bawah memperlihatkan tantangan berbeda pada lipatan CV awal (sekitar 1 Februari 2024) ketika air naik mencapai $855{,}0\text{ cm}$ (Siaga 2) yang akan dibedah khusus pada bagian \textit{Error Analysis}.
+Mengapa RMSE Direct LightGBM melonjak tajam pada Fold 1 hingga $11{,}07\text{ cm}$? Pada irisan paling awal ($\approx 726$ jam pertama data Januari), himpunan latih Fold 1 hanya sempat menyaksikan puncak banjir sekitar $797\text{ cm}$, sedangkan jendela validasi Fold 1 justru memuat puncak besar tanggal 1 Februari sebesar \textbf{$851{,}10\text{ cm}$}. Karena pohon keputusan bersifat konstan per bagian, Direct LightGBM memotong proyeksinya di \textbf{$775{,}17\text{ cm}$} (tertinggal $-75{,}9\text{ cm}$), dan Random Forest di $791{,}44\text{ cm}$. Sebaliknya, arsitektur \textbf{Hybrid Ridge+LightGBM} memisahkan tren linier agar diekstrapolasikan oleh Ridge sehingga puncak terprediksi mencapai \textbf{$850{,}53\text{ cm}$} (hanya berselisih $0{,}57\text{ cm}$ dari aktual), memangkas RMSE Fold 1 sebesar $36{,}9\%$ serta mereduksi simpangan baku CV $t+6$ dari $1{,}87\text{ cm}$ menjadi $0{,}18\text{ cm}$.
 
-\subsection{Analisis Sensitivitas Hyperparameter Tuning}
-Penyetelan 8 kombinasi grid pada irisan validasi kronologis (520 baris terakhir dari \textit{train-pool}) memperlihatkan pola kompleksitas model yang berbeda antar-horizon (rincian lengkap tersedia pada Lampiran B.1):
-\begin{itemize}
-    \item \textbf{Dominasi Laju Belajar $\text{learning\_rate} = 0{,}05$:} Pada seluruh horizon, kombinasi pemenang selalu menggunakan \texttt{lr=0.05} dengan jumlah pohon lebih ringkas (177, 134, dan 116 iterasi) dibandingkan \texttt{lr=0.03} (yang membutuhkan 181--272 iterasi dengan RMSE sedikit lebih tinggi $0{,}01\text{--}0{,}02\text{ cm}$).
-    \item \textbf{Kedalaman Pohon vs Horizon Waktu:} Untuk $t+1$ dan $t+3$, pohon dangkal \texttt{max\_depth=4} sudah optimal (\texttt{val\_rmse} $5{,}508\text{ cm}$ dan $5{,}617\text{ cm}$); memperdalam ke \texttt{max\_depth=6} justru menaikkan error validasi hingga $5{,}635\text{ cm}$ dan $5{,}698\text{ cm}$ akibat \textit{overfitting} terhadap derau jangka pendek. Sebaliknya, pada horizon $t+6$, struktur yang lebih dalam (\texttt{max\_depth=6}, \texttt{num\_leaves=15}, \texttt{best\_iter=116}) memberi hasil terbaik (\texttt{val\_rmse} $6{,}803\text{ cm}$) karena model memerlukan cabang lebih dalam untuk memadukan interaksi non-seketika antara lag Katulampa, laju kenaikan air, dan siklus jam.
-\end{itemize}
-
-\section{Perbandingan Objektif dengan Model Pembanding (Baseline)}
-Untuk membuktikan nilai tambah rekayasa fitur lag serta pemilihan LightGBM, Tabel \ref{tab:baseline} merangkum evaluasi empat pendekatan berbeda pada potongan \textit{Hold-Out Test Set} yang identik.
+\section{Uji Signifikansi Statistik (Diebold--Mariano HLN \& Block Bootstrap)}
+Untuk memverifikasi apakah perbedaan akurasi di Tabel \ref{tab:holdout-full} signifikan secara statistik atau berada dalam rentang variasi acak, dilakukan \textbf{Harvey--Leybourne--Newbold Modified Diebold--Mariano Test} \cite{harvey1997} dan \textbf{Stationary Block Bootstrap} \cite{politis1994} ($1.000$ resampel, panjang blok rata-rata $24\text{ jam}$) sebagaimana dirangkum dalam Tabel \ref{tab:stat-tests}.
 
 \begin{table}[H]
 \centering
-\caption{Perbandingan Model Baseline dan LightGBM pada Hold-Out Test Set}
-\label{tab:baseline}
-\small
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{llcccc}
+\caption{Hasil Uji Diebold--Mariano (HLN) dan Selang Kepercayaan 95\% Block Bootstrap ($t+1, t+3, t+6$)}
+\label{tab:stat-tests}
+\begin{tabular}{@{} L{4.5cm} C{1.2cm} C{2.2cm} C{2.0cm} L{4.2cm} @{}}
 \toprule
-\textbf{Horizon} & \textbf{Algoritma} & \textbf{MAE (cm)} & \textbf{RMSE (cm)} & \textbf{$R^2$} & \textbf{Macro-F1} \\
+\textbf{Pasangan Uji (Model A vs B)} & \textbf{Horizon} & \textbf{Statistik DM-HLN} & \textbf{$p$-value} & \textbf{CI 95\% $\Delta\text{RMSE}$ ($A-B$, cm)} \\
 \midrule
-$t+1$ Jam & Persistence Baseline & 9,14 & 11,45 & 0,7167 & 0,9280 \\
- & Random Forest & 4,28 & 5,44 & 0,9360 & 1,0000 \\
- & Ridge Regression & \textbf{4,03} & \textbf{5,16} & \textbf{0,9425} & 1,0000 \\
- & LightGBM (Tuned) & 4,13 & 5,28 & 0,9398 & 1,0000 \\
+Direct LGBM vs Persistence & $t+1$ & $-15{,}114$ & $< 0{,}0001$ & Signifikan unggul ($p<0{,}0001$) \\
+Direct LGBM vs Persistence & $t+3$ & $-9{,}214$ & $< 0{,}0001$ & Signifikan unggul ($p<0{,}0001$) \\
+Direct LGBM vs Persistence & $t+6$ & $-6{,}780$ & $< 0{,}0001$ & Signifikan unggul ($p<0{,}0001$) \\
 \midrule
-$t+3$ Jam & Persistence Baseline & 12,85 & 16,38 & 0,4222 & 0,7840 \\
- & Random Forest & 4,30 & 5,42 & 0,9367 & 1,0000 \\
- & Ridge Regression & \textbf{4,05} & \textbf{5,17} & \textbf{0,9424} & 1,0000 \\
- & LightGBM (Tuned) & 4,17 & 5,30 & 0,9394 & 1,0000 \\
+Direct LGBM vs Tuned Ridge & $t+1$ & $+3{,}920$ & $0{,}0001$ & $[+0{,}121,\; +0{,}653]$ (Ridge unggul) \\
+Direct LGBM vs Tuned Ridge & $t+3$ & $+3{,}156$ & $0{,}0017$ & $[+0{,}082,\; +0{,}606]$ (Ridge unggul) \\
+Direct LGBM vs Tuned Ridge & $t+6$ & $+3{,}947$ & $0{,}0001$ & $[+0{,}112,\; +0{,}308]$ (Ridge unggul) \\
 \midrule
-$t+6$ Jam & Persistence Baseline & 19,85 & 25,48 & -0,3971 & 0,5679 \\
- & Random Forest & 5,61 & 7,09 & 0,8919 & 0,9664 \\
- & Ridge Regression & \textbf{5,35} & \textbf{6,66} & \textbf{0,9046} & 1,0000 \\
- & LightGBM (Tuned) & 5,41 & 6,77 & 0,9014 & 1,0000 \\
+Hybrid vs Direct LGBM & $t+1$ & $-3{,}499$ & $0{,}0005$ & Hybrid unggul signifikan \\
+Hybrid vs Direct LGBM & $t+3$ & $-2{,}854$ & $0{,}0044$ & Hybrid unggul signifikan \\
+Hybrid vs Tuned Ridge & $t+1$ & $+1{,}428$ & $0{,}1537$ & $[-0{,}011,\; +0{,}094]$ (Setara statistik) \\
+Hybrid vs Tuned Ridge & $t+3$ & $+1{,}555$ & $0{,}1203$ & $[-0{,}012,\; +0{,}098]$ (Setara statistik) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Dari perbandingan di atas muncul tiga temuan penting:
-\begin{enumerate}
-    \item \textbf{Kegagalan Pemantauan Reaktif pada Horizon Jauh:} \textit{Persistence Baseline} masih cukup tertolong di $t+1$ jam ($R^2 = 0{,}7167$), tetapi merosot drastis di $t+3$ ($R^2 = 0{,}4222$, $\text{Macro-F1} = 0{,}7840$) dan runtuh total pada $t+6$ jam dengan $R^2 = -0{,}3971$ ($\text{MAE} = 19{,}85\text{ cm}$, $\text{Macro-F1} = 0{,}5679$). Skor $R^2$ negatif membuktikan bahwa menebak tinggi air 6 jam ke depan hanya dari kondisi hilir saat ini lebih buruk daripada sekadar menebak nilai rata-rata historis. Sebaliknya, LightGBM menurunkan MAE sebesar \textbf{54,8\%} ($t+1$), \textbf{67,5\%} ($t+3$), dan \textbf{72,7\%} ($t+6$) relatif terhadap Persistence.
-    \item \textbf{Keunggulan LightGBM atas Random Forest:} Pada ketiga horizon, LightGBM secara konsisten mencatat MAE, RMSE, dan $R^2$ lebih baik daripada Random Forest, serta menjaga $\text{Macro-F1} = 1{,}0000$ pada $t+6$ ketika Random Forest mengalami selip batas kelas ($\text{Macro-F1} = 0{,}9664$). Hal ini menunjukkan keunggulan strategi pertumbuhan daun \textit{gradient boosting} secara bertahap dalam mengoreksi residual pada peristiwa banjir langka dibanding perataan paralel antar-pohon di Random Forest.
-    \item \textbf{Mengapa Ridge Regression Unggul Tipis ($0{,}06\text{--}0{,}12\text{ cm}$):} Secara jujur ilmiah, terlihat bahwa \textit{Ridge Regression} mengungguli LightGBM sebesar $0{,}10\text{ cm}$ ($t+1$), $0{,}12\text{ cm}$ ($t+3$), dan $0{,}06\text{ cm}$ ($t+6$) pada dataset saat ini. Penyebab matematisnya dapat ditelusuri langsung pada persamaan pembangkit simulasi di Bab III: hubungan antara Depok terhadap Katulampa ($0{,}95\times$) dan Manggarai terhadap Depok ($1{,}05\times$) berbentuk kombinasi linier aditif. Regresi linier mampu merekonstruksi koefisien linier itu secara langsung tanpa aproksimasi tangga diskrit (\textit{stepwise binning}). Walau demikian, arsitektur produksi tetap memakai LightGBM karena sifat sungai alami di dunia nyata sarat interaksi non-linier (luapan tanggul, hambatan sedimentasi, serta pertemuan anak sungai), di samping kemampuan bawaan LightGBM menghitung TreeSHAP eksak per sampel dalam hitungan milidetik.
-\end{enumerate}
+Uji DM-HLN mengonfirmasi dua kesimpulan yang objektif: (1) Direct LightGBM mengungguli \textit{Persistence Baseline} dengan signifikansi ekstrem pada semua horizon ($p<0{,}0001$), dan (2) \textbf{Tuned Ridge memang lebih unggul secara signifikan dibanding Direct LightGBM} ($p \le 0{,}0017$) pada data uji simulator linier karena tidak menghadapi efek tangga diskret. Di sisi lain, Hybrid Ridge+LightGBM secara statistik \textbf{setara} dengan Tuned Ridge pada $t+1$ ($p=0{,}154$) dan $t+3$ ($p=0{,}120$), sambil tetap mengungguli Direct LightGBM secara signifikan.
 
-\section{Analisis Interpretabilitas Model dengan TreeSHAP}
-\subsection{Pembacaan Pola Global pada Horizon $t+6$ Jam}
-Audit \texttt{shap.TreeExplainer} terhadap 300 sampel uji model $t+6$ jam divisualisasikan pada Gambar \ref{fig:shap_t6}. Sumbu horizontal menunjukkan arah serta besar dorongan fitur terhadap prediksi TMA Manggarai (cm), sedangkan warna titik menggambarkan besarnya nilai fitur aktual (merah berarti nilai tinggi, biru berarti rendah).
+\section{Evaluasi Hidrograf Selaras Waktu Target, Analisis Residual, dan Kejadian Banjir}
+Perbaikan keselarasan stempel waktu target $\tau = t+k$ pada Gambar \ref{fig:hydro} mengeliminasi ilusi pergeseran fase ke kiri yang sempat ditemukan pada laporan versi awal. Kurva observasi, prediksi $t+1$, prediksi $t+6$, dan pita kuantil 80\% menumpuk sinkron pada episode banjir puncak 20 Juni 2024. Pada panel residual bawah, hampir seluruh galat $t+6$ berada di dalam selang teoretis $\pm 2\sigma_{t+6} = \pm 13{,}06\text{ cm}$. Diagram sebar 1:1 dan fungsi autokorelasi residual (Gambar \ref{fig:scatter}) juga menegaskan bahwa autokorelasi residual nyaris seluruhnya berada di dalam batas signifikansi derau putih $\pm 0{,}067$ hingga lag 24 jam, menandakan model tidak meninggalkan pola sinyal fisik utama yang belum tergarap.
 
 \begin{figure}[H]
-\centering
-\includegraphics[width=0.82\textwidth]{shap_summary_t6.png}
-\caption{TreeSHAP Summary Plot pada Model Horizon $t+6$ Jam}
-\label{fig:shap_t6}
+    \centering
+    \includegraphics[width=0.96\linewidth]{fig05_holdout_hydrograph_fixed.png}
+    \caption{Perbandingan hidrograf observasi vs prediksi Direct LightGBM ($t+1$ dan $t+6$) beserta pita kuantil 80\% ($P_{10}$--$P_{90}$) yang diselaraskan tepat pada stempel waktu target $\tau=t+k$ (atas), serta residual $t+6$ terhadap pita $\pm 2\sigma_{t+6}$ (bawah).}
+    \label{fig:hydro}
 \end{figure}
 
-Grafik \textit{beeswarm} tersebut memperlihatkan perilaku dua rezim berbeda yang saling melengkapi:
-\begin{itemize}
-    \item \textbf{Rezim Aliran Normal (Dominasi Siklus Diurnal):} Fitur \texttt{hour\_cos} dan \texttt{hour\_sin} menempati peringkat atas secara rerata absolut, namun rentang dampaknya terbatas sempit pada kisaran $\pm 10\text{ cm}$. Hal ini masuk akal mengingat $97{,}74\%$ waktu pengamatan berada pada kondisi aliran normal di mana fluktuasi harian hanyalah ayunan sinusoidal kecil sekitar $\pm 12\text{ cm}$.
-    \item \textbf{Rezim Banjir Kiriman (Dominasi Hulu Katulampa):} Ketika muncul titik merah ekstrem (lonjakan debit hulu), \textbf{\texttt{katulampa\_lag\_1h}} langsung menjadi pendorong positif paling dominan dengan kontribusi melebihi \textbf{$+50\text{ cm}$}, disusul oleh pembacaan aktual \textbf{\texttt{katulampa\_cm}} hingga sekitar \textbf{$+30\text{ cm}$} serta \texttt{katulampa\_lag\_2h}. Temuan ini memvalidasi secara matematis hukum fisika aliran sungai: karena waktu tempuh total air dari Katulampa ke Manggarai adalah 7 jam, maka debit air yang melewati Katulampa pada $t-1$ jam (\texttt{katulampa\_lag\_1h}) akan tepat mencapai Pintu Air Manggarai 6 jam setelah waktu pengamatan $t$ ($t-1 + 7 = t+6$).
-\end{itemize}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\linewidth]{fig06_scatter_residuals.png}
+    \caption{Diagram sebar nilai prediksi vs observasi pada \textit{hold-out test} $t+6$ (kiri) dan autokorelasi residual hingga lag 24 jam terhadap batas signifikansi 95\% (kanan).}
+    \label{fig:scatter}
+\end{figure}
 
-\subsection{Atribusi Real-Time di Pipeline Streaming}
-Pada fase operasional, setiap siklus langkah waktu di \texttt{src/pipeline/streamer.py} mengeksekusi \texttt{model\_t6.predict(fv\_values, pred\_contrib=True)} untuk memperoleh matriks kontribusi berdimensi 32 (31 fitur plus 1 nilai bias dasar). Fungsi \texttt{summarize\_realtime\_shap} menyortir nilai fitur berdasarkan magnitudo absolut terbesar dan mengirimkan ringkasan ringkas seperti \texttt{TreeSHAP t+6: katulampa\_lag\_1h (+52.4 cm)} ke antarmuka web sekaligus ke kolom \texttt{dominant\_factor} di SQLite. Ketika prediksi $t+6$ menembus Siaga 2 atau 1, penjelasan pemicu tersebut ikut dituliskan otomatis ke pesan peringatan di tabel \texttt{system\_alert\_logs} sehingga petugas pintu air mengetahui sumber gelombang hulu sejak 6 jam sebelumnya.
+Untuk analisis tingkat kejadian (\textit{event-based}), periode \textit{hold-out} memuat \textbf{1 episode banjir $\ge 750\text{ cm}$} yang berlangsung selama \textbf{8 jam berturut-turut} (20 Juni 2024 pukul 10:00 hingga 17:00 WIB) dengan puncak observasi sebesar \textbf{$785{,}00\text{ cm}$} pada pukul 13:00 WIB. Model Direct LightGBM ($t+6$) memprediksi puncak sebesar \textbf{$788{,}06\text{ cm}$} (galat magnitudo $+3{,}06\text{ cm}$), galat waktu puncak \textbf{$0\text{ jam}$}, serta menerbitkan sinyal $\ge 750\text{ cm}$ tepat \textbf{$6{,}0\text{ jam}$} lebih awal sebelum elevasi aktual menyentuh batas Waspada ($750\text{ cm}$). Sementara itu, Hybrid Ridge+LightGBM memprediksi puncak $789{,}52\text{ cm}$ (galat $+4{,}52\text{ cm}$) dan model $t+3$ memprediksi $783{,}57\text{ cm}$ (galat $-1{,}43\text{ cm}$).
 
-\section{Error Analysis dan Stabilitas Lintas Fold}
-Untuk menelaah keandalan model di luar potongan uji tunggal, seluruh skor per lipatan pada \textit{5-Fold Expanding Window CV} diaudit untuk ketiga horizon (Tabel \ref{tab:cv_all_folds} dan Lampiran B.2).
+\section{Verifikasi Peringatan Banjir dan Uji Stres Hidrologi Non-Linear (Siaga 1)}
+Pada \textit{hold-out} data utama, sebaran kelas target asli terdiri atas $854$ jam Normal ($<750\text{ cm}$), $8$ jam Siaga 3 ($750$--$850\text{ cm}$), $0$ jam Siaga 2, dan $0$ jam Siaga 1. Dengan komposisi seperti itu, pelaporan \textit{Macro-F1} 4-kelas ($0{,}4832$ dengan dua kelas kosong) tidak bermakna statistik, dan satu kesalahan tunggal saja langsung menggeser POD dari $1{,}000$ menjadi $0{,}875$ ($\text{TP}=7, \text{FP}=0, \text{FN}=1, \text{TN}=854$, menghasilkan $\text{FAR}=0{,}000$, $\text{CSI}=0{,}875$, $\text{MCC}=0{,}9349$, $\text{PR-AUC}=1{,}000$ pada Direct LightGBM $t+6$; Gambar \ref{fig:prcm} panel kiri dan tengah).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\linewidth]{fig07_warning_skill_pr_cm.png}
+    \caption{Kurva \textit{Precision--Recall} deteksi pelanggaran $\ge 750\text{ cm}$ (kiri), matriks konfusi biner \textit{hold-out} linear Direct LightGBM $t+6$ (tengah), serta matriks konfusi 4-kelas penuh pada uji stres simulator non-linear Hybrid Ridge+LGBM $t+6$ (kanan).}
+    \label{fig:prcm}
+\end{figure}
+
+Untuk memverifikasi dua pertanyaan krusial sekaligus---bagaimana perilaku sistem saat \textbf{keempat kelas BPBD termasuk Siaga 1 ($\ge 950\text{ cm}$) hadir}, dan kapan model pohon menyaingi regresi linier---dijalankan \textbf{Uji Stres Simulator Hidrologi Non-Linear} (\texttt{run\_nonlinear\_stress\_test}) dengan relasi \textit{stage-discharge} berpangkat $0{,}78$, percepatan rambat debit tinggi, atenuasi limpasan bantaran di atas $860\text{ cm}$, serta puncak badai $>970\text{ cm}$. Set uji ($n=871$) memuat keempat kelas secara lengkap: $835$ Normal, $10$ Siaga 3, $15$ Siaga 2, dan $11$ Siaga 1.
 
 \begin{table}[H]
 \centering
-\caption{Rekapitulasi Macro-F1 dan RMSE Lintas 5 Fold Expanding Window CV}
-\label{tab:cv_all_folds}
-\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{C{1.4cm} C{1.8cm} C{1.8cm} C{1.8cm} C{1.8cm} L{4.2cm}}
+\caption{Hasil Uji Stres Simulator Non-Linear \& Ekstrem Siaga 1 (Horizon $t+6$ Jam, $n=871$)}
+\label{tab:nonlinear}
+\begin{tabular}{@{} L{4.2cm} C{1.8cm} C{1.8cm} C{1.8cm} C{2.2cm} C{2.2cm} @{}}
 \toprule
-\textbf{Lipatan} & \textbf{$t+1$ F1} & \textbf{$t+3$ F1} & \textbf{$t+6$ F1} & \textbf{$t+6$ RMSE} & \textbf{Karakteristik Periode Uji} \\
+\textbf{Model} & \textbf{Hold-Out RMSE (cm)} & \textbf{Hold-Out $R^2$} & \textbf{Macro-F1 (4-Kelas)} & \textbf{Biner POD / CSI ($\ge 750$)} & \textbf{5-Fold CV RMSE (Mean$\pm$SD)} \\
 \midrule
-Fold 1 & 0,6209 & 0,6183 & 0,6361 & 11,06 cm & Memuat puncak Siaga 2 ($855{,}0\text{ cm}$) pertama di bulan Februari \\
-Fold 2 & 0,9846 & 0,9922 & 0,9841 & 7,42 cm & Puncak banjir sudah masuk data latih sebelumnya \\
-Fold 3 & 0,9160 & 0,9160 & 1,0000 & 7,21 cm & Transisi Siaga 3 tertangkap konsisten \\
-Fold 4 & 0,6519 & 0,6519 & 0,6449 & 7,16 cm & Efek tepi prediksi dekat ambang batas $750\text{ cm}$ \\
-Fold 5 & 1,0000 & 1,0000 & 1,0000 & 6,74 cm & Periode akhir uji stabil \\
-\midrule
-\textbf{Rerata} & \textbf{0,8347} & \textbf{0,8357} & \textbf{0,8530} & \textbf{7,92 cm} & \textbf{Melampaui sasaran Macro-F1 $\ge 0{,}80$} \\
+Persistence Baseline & 59,75 & $-0{,}0993$ & 0,3613 & 0,500 / 0,333 & --- \\
+Tuned Ridge ($\alpha=1$) & 8,58 & 0,9773 & 0,9395 & 1,000 / 1,000 & 8,77 $\pm$ 0,65 \\
+\textbf{Direct LightGBM} & \textbf{8,47} & \textbf{0,9779} & \textbf{0,9395} & \textbf{1,000 / 1,000} & 9,71 $\pm$ 1,90 \\
+Hybrid Ridge+LGBM & 8,49 & 0,9778 & 0,9395 & 1,000 / 1,000 & \textbf{8,80 $\pm$ 0,52} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Hasil lintas lipatan di atas menyingkap dua mekanisme kesalahan penting pada model berbasis pohon keputusan:
-\begin{enumerate}
-    \item \textbf{Fenomena \textit{Flat-Top Clipping} Akibat Gagal Ekstrapolasi (Fold 1):} Pada panel bawah Gambar \ref{fig:forecast_eval}, kurva prediksi \textit{out-of-fold} terlihat terpotong datar di kisaran $760\text{--}775\text{ cm}$ sewaktu TMA aktual menanjak hingga $855{,}0\text{ cm}$ pada awal Februari 2024, menghasilkan RMSE tinggi ($11{,}06\text{ cm}$) serta penurunan Macro-F1 menjadi $0{,}6361$. Hal ini bersumber dari sifat matematis pohon keputusan: regresi pohon hanya mengembalikan rata-rata target pada daun partisi data latih. Pada Fold 1, data pelatihan bulan Januari belum pernah mengalami episode puncak setinggi $855{,}0\text{ cm}$, sehingga tidak ada daun pohon yang bisa mengeluarkan angka di atas batas tertinggi set latihnya. Begitu riwayat puncak tersebut masuk ke jendela pelatihan pada Fold 2 dan 3, skor Macro-F1 segera melonjak ke $0{,}9841$ dan $1{,}0000$.
-    \item \textbf{Sensitivitas Ambang Batas Diskrit (Fold 4):} Meskipun RMSE pada Fold 4 sangat rendah ($7{,}16\text{ cm}$, bahkan lebih baik daripada Fold 2 dan 3), skor Macro-F1 turun menjadi $0{,}6449$. Penyebabnya ialah efek pembulatan ambang keras (\textit{hard threshold}): pada periode tersebut terdapat episode yang nyaris menyentuh atau melampaui tipis garis $750{,}0\text{ cm}$. Selisih prediksi sekecil $2\text{--}4\text{ cm}$ (misalnya aktual $751\text{ cm}$ diprediksi $748\text{ cm}$) langsung menggeser kelas dari Siaga 3 menjadi Siaga 4 sehingga menghukum metrik diskrit Macro-F1 pada kelas minoritas. Secara operasional, hal ini menyarankan pentingnya zona penyangga peringatan dini di sekitar $735\text{--}750\text{ cm}$ pada aplikasi nyata.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\linewidth]{fig10_nonlinear_benchmark.png}
+    \caption{Perbandingan RMSE \textit{hold-out} $t+6$ antara simulator linear vs non-linear (kiri) dan proyeksi puncak ekstrem Siaga 1 ($>950\text{ cm}$) yang memperlihatkan kelebihan prediksi (\textit{overshoot}) Tuned Ridge dibanding Hybrid saat terjadi redaman bantaran (kanan).}
+    \label{fig:nl}
+\end{figure}
+
+Tabel \ref{tab:nonlinear}, Gambar \ref{fig:prcm} panel kanan, dan Gambar \ref{fig:nl} memperlihatkan dua bukti empiris penting: (1) Ketika mekanisme non-linear (atenuasi bantaran di atas $860\text{ cm}$) aktif, \textit{Tuned Ridge} mengalami \textit{overshoot} hingga $\approx 1.000\text{ cm}$ pada puncak $980\text{ cm}$, sehingga \textbf{Direct LightGBM ($8{,}47\text{ cm}$) dan Hybrid Ridge+LightGBM ($8{,}49\text{ cm}$) berhasil mengungguli Tuned Ridge ($8{,}58\text{ cm}$)} pada uji \textit{hold-out}; dan (2) Pada skenario ekstrem berkelas lengkap, sistem mampu mengklasifikasikan keempat kategori BPBD dengan \textbf{Macro-F1 4-kelas $0{,}9395$}, seluruh 11 jam Siaga 1 terdeteksi tanpa gagal lolos sebagai Normal ($\text{POD}_{750}=1{,}000$; $\text{FAR}=0{,}000$; $\text{CSI}=1{,}000$).
+
+\section{Uji Ketahanan Pemadaman Sensor, Studi Ablasi, dan Atribusi TreeSHAP}
+\subsection{Uji Ketahanan Pemadaman Blok 3 Jam}
+Simulasi pemadaman telemetri selama 3 jam berturut-turut di pos hulu-tengah (\texttt{katulampa\_cm} dan \texttt{depok\_cm} pada 20 Juni 2024 pukul 08:00--10:00 WIB menjelang banjir puncak \textit{hold-out}) yang ditangani secara kausal oleh \texttt{ffill()} menghasilkan kenaikan galat (degradasi MAE pada 13 jam jendela terdampak) sebesar $+1{,}82\text{ cm}$ pada $t+1$ (dari $9{,}58$ menjadi $11{,}41\text{ cm}$) dan $+2{,}08\text{ cm}$ pada $t+3$ (dari $6{,}55$ menjadi $8{,}63\text{ cm}$). Di horizon $t+6$, degradasi tercatat $-0{,}96\text{ cm}$ (dari $6{,}73$ menjadi $5{,}77\text{ cm}$) akibat fluktuasi sampel kecil 13 titik. Secara keseluruhan, pipeline tidak runtuh oleh nilai \texttt{NaN} dan tetap menjaga galat lokal di sekitar $6$--$11\text{ cm}$.
+
+\subsection{Studi Ablasi Fitur, Permutation Importance, dan TreeSHAP}
+Tabel \ref{tab:ablation} serta Gambar \ref{fig:ablation} memaparkan kontribusi tiap grup fitur. Menghilangkan sinyal hulu Katulampa dan Depok (\texttt{G1}) menyebabkan RMSE $t+6$ melesat dua kali lipat dari $6{,}72\text{ cm}$ menjadi \textbf{$13{,}42\text{ cm}$}, memvalidasi peran krusial telemetri multi-pos.
+
+\begin{table}[H]
+\centering
+\caption{Hasil Studi Ablasi Grup Fitur terhadap RMSE Hold-Out ($\text{cm}$)}
+\label{tab:ablation}
+\begin{tabular}{@{} L{5.4cm} C{1.8cm} C{2.1cm} C{2.1cm} C{2.1cm} @{}}
+\toprule
+\textbf{Grup Fitur} & \textbf{Jumlah Fitur} & \textbf{RMSE $t+1$ (cm)} & \textbf{RMSE $t+3$ (cm)} & \textbf{RMSE $t+6$ (cm)} \\
+\midrule
+G1: Autoregresif Manggarai + Diurnal & 8 & 7,94 & 9,63 & 13,42 \\
+G2: Lag Fisik Hulu--Hilir Saja & 16 & 6,41 & 6,23 & 7,92 \\
+G3: Tanpa Fitur Diurnal & 29 & 6,15 & 6,09 & 7,68 \\
+\textbf{G4: Lengkap (Pipeline Produksi)} & \textbf{31} & \textbf{5,43} & \textbf{5,39} & \textbf{6,72} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\linewidth]{fig08_ablation_permutation.png}
+    \caption{Studi ablasi grup fitur per horizon (kiri) dan 10 fitur teratas berdasarkan \textit{Permutation Importance} pada horizon $t+6$ hold-out (kanan).}
+    \label{fig:ablation}
+\end{figure}
+
+Sementara itu, Gambar \ref{fig:shap} menyajikan distribusi global nilai TreeSHAP pada horizon $t+6$. Lima fitur dominan beserta nilai rata-rata $|\text{SHAP}|$ ialah \texttt{hour\_cos} ($8{,}65\text{ cm}$), \texttt{katulampa\_lag\_1h} ($5{,}94\text{ cm}$), \texttt{hour\_sin} ($3{,}83\text{ cm}$), \texttt{katulampa\_cm} ($2{,}40\text{ cm}$), dan \texttt{katulampa\_lag\_8h} ($0{,}64\text{ cm}$). Konsistensi antara TreeSHAP dan \textit{Permutation Importance} (di mana \texttt{katulampa\_lag\_1h} menaikkan RMSE $10{,}08\text{ cm}$ dan \texttt{hour\_cos} sebesar $8{,}59\text{ cm}$ saat diacak) perlu ditafsirkan dengan kritis dari dua sudut pandang:
+\begin{enumerate}[leftmargin=1.5em]
+    \item Secara fisis, \texttt{katulampa\_lag\_1h} ($t-1$) plus horizon prediksi $+6$ jam berjarak tepat \textbf{$7\text{ jam}$} ke waktu target $t+6$, cocok persis dengan total waktu tempuh fisik gelombang banjir Katulampa--Manggarai. Demikian pula dominasi \texttt{hour\_cos} muncul karena identitas trigonometri $\sin(2\pi(t+6)/24) = \cos(2\pi t/24)$ pada gelombang diurnal simulator.
+    \item Sesuai peringatan Aas dkk. \cite{aas2021}, korelasi tinggi antar-lag berdekatan membuat atribusi TreeSHAP terbagi tidak merata antara \texttt{katulampa\_cm}, \texttt{katulampa\_lag\_1h}, dan \texttt{katulampa\_lag\_2h}. Selain itu, \textbf{uji kewajaran label acak} (\textit{random-label sanity check}) memastikan bahwa ketika target $y_{\text{train}}$ diacak, $R^2$ jatuh menjadi $-0{,}1528$ ($\text{RMSE}=23{,}39\text{ cm}$) dan nilai puncak rata-rata $|\text{SHAP}|$ merosot dari $8{,}65\text{ cm}$ menjadi hanya $1{,}30\text{ cm}$, membuktikan bahwa TreeSHAP benar-benar menangkap struktur sinyal dari fitur dan bukan sekadar menghafal derau.
 \end{enumerate}
 
-\section{Evaluasi Sistem Streaming dan Dampak Operasional}
-Selain akurasi numerik, sistem diukur kelayakannya sebagai layanan pemantauan berkesinambungan:
-\begin{enumerate}
-    \item \textbf{Latensi Inferensi Sub-Detik di CPU:} Pengukuran 100 iterasi penuh siklus \texttt{extract\_\allowbreak online\_\allowbreak feature\_\allowbreak vector} bersama 3 booster LightGBM dan \texttt{pred\_contrib=True} pada CPU mencatat rata-rata waktu eksekusi \textbf{9,39 ms per sampel} (lebih cepat lima kali lipat dari batas sasaran $50\text{ ms}$). Kecepatan ini memastikan siklus siaran WebSocket 2 detik tidak pernah mengalami antrean pemrosesan (\textit{backpressure}).
-    \item \textbf{Keandalan Persistensi dan Format Model:} Penyimpanan tiga model dalam format teks native (\texttt{lightgbm\_t1/t3/t6.txt}) hanya memakan total sekitar $1{,}47\text{ MB}$ ruang penyimpanan sekaligus menghindarkan konflik pustaka serialisasi biner. Penggunaan \texttt{db.merge()} pada \texttt{WaterLevelTelemetry} menjamin simulator dapat berputar ulang melewati akhir dataset tanpa memicu pelanggaran indeks unik \texttt{timestamp}.
-    \item \textbf{Manfaat Operasional Bagi Pengendali Banjir:} Sistem menggantikan pembacaan ambang statis reaktif dengan proyeksi $t+6$ jam ($R^2 = 0{,}9014$, $\text{MAE} = 5{,}41\text{ cm}$) yang langsung mengidentifikasi pos hulu penyebab kenaikan debit. Tambahan jendela peringatan 6 jam sebelum puncak gelombang memberi ruang keputusan lebih awal untuk mengatur pembukaan pintu menuju Kanal Banjir Barat dan menginformasikan warga di daerah aliran hilir.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\linewidth]{fig09_shap_beeswarm.png}
+    \caption{Ringkasan global atribusi TreeSHAP pada \textit{hold-out test} horizon $t+6$ jam.}
+    \label{fig:shap}
+\end{figure}
+
+\section{Pengujian Otomatis dan Benchmark Latensi Nyata CPU}
+Seluruh 6 kasus uji otomatis pada \texttt{tests/test\_pipeline.py} dieksekusi dengan hasil \textbf{6/6 PASSED (100\%)} dalam waktu $2{,}68\text{ detik}$, mencakup: akurasi deteksi lag CCF (\texttt{lag=3}), konsistensi skalar vs vektor status BPBD, kesamaan 31 fitur luring vs daring dengan toleransi relatif $10^{-6}$, validasi penolakan buffer kurang dari 9 baris, kesehatan endpoint HTTP (\texttt{/}, \texttt{/health}, \texttt{/api/history}, \texttt{/api/stream/toggle}), serta komunikasi dupleks penuh WebSocket \texttt{/ws} dan transaksi SQLite terisolasi.
+
+Pengukuran latensi dijalankan langsung selama $n=300$ iterasi berurutan (setelah 15 iterasi \textit{warm-up}) pada perangkat \textbf{AMD Ryzen 5 6600H (12 logical cores, Windows 11, Python 3.12.5)}. Hasil lengkap pada Tabel \ref{tab:latency} membuktikan bahwa keseluruhan siklus hingga penulisan transaksi SQLite berkinerja di bawah ambang \texttt{NFR-01} ($<50\text{ ms}$).
+
+\begin{table}[H]
+\centering
+\caption{Benchmark Latensi Operasional Nyata ($n=300$ Iterasi, AMD Ryzen 5 6600H)}
+\label{tab:latency}
+\begin{tabular}{@{} L{6.2cm} C{2.0cm} C{2.0cm} C{2.0cm} C{2.0cm} @{}}
+\toprule
+\textbf{Tahap Eksekusi Pipeline} & \textbf{Mean (ms)} & \textbf{Median $p_{50}$ (ms)} & \textbf{$p_{95}$ (ms)} & \textbf{$p_{99}$ (ms)} \\
+\midrule
+Ekstraksi 31 Fitur + 3 Model LightGBM & 9,965 & 9,668 & 11,853 & 12,044 \\
+Atribusi Native TreeSHAP ($t+6$) & 0,546 & 0,535 & 0,607 & 0,630 \\
+\textbf{End-to-End (\texttt{step()} + SQLite Atomik)} & \textbf{26,771} & \textbf{25,464} & \textbf{29,042} & \textbf{32,791} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Ancaman terhadap Validitas (\textit{Threats to Validity})}
+Penilaian kritis terhadap seluruh hasil di atas mencatat empat ancaman validitas yang perlu diwaspadai:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Validitas Eksternal (Data Simulasi vs Sensor Lapangan):} Simulator utama tidak merepresentasikan faktor eksternal nyata seperti sumbatan sampah di pintu air, limpasan anak sungai lokal (Krukut/Pesanggrahan), maupun efek pasang surut Teluk Jakarta. Akibatnya, metrik kinerja absolut ($5\text{--}6{,}7\text{ cm}$) merupakan tolok ukur dalam batas derau simulator dan tidak boleh diklaim langsung berlaku pada sensor riil tanpa kalibrasi ulang data lapangan.
+    \item \textbf{Validitas Statistik pada Kelas Langka:} Pada uji \textit{hold-out} simulator utama, hanya terdapat 8 jam Siaga 3 dan 0 jam Siaga 1/Siaga 2. Oleh sebab itu, generalisasi ketepatan deteksi kejadian ekstrem bertumpu pada uji stres skenario non-linear tambahan, bukan semata skor \textit{hold-out} linear.
+    \item \textbf{Validitas Konstruk Interpretabilitas:} Fitur \texttt{katulampa\_cm} dan lag berdekatan memiliki multikolinearitas tinggi sehingga peringkat relatif antar lag di TreeSHAP dapat bergeser akibat kolinearitas \cite{aas2021}, sebagaimana juga fitur diurnal yang berperan secara tautologis terhadap gelombang sinus pembangkit.
+    \item \textbf{Validitas Internal Lingkungan Deployment:} Pengujian latensi dilakukan pada satu mesin pengembangan lokal tanpa simulasi ratusan klien WebSocket konkuren secara bersamaan maupun kegagalan jaringan eksternal.
 \end{enumerate}
 
-\section{Keterbatasan dan Pelajaran Rekayasa}
-Keterbatasan utama studi ini bersumber dari dua hal: (a) sifat pembangkit data simulasi yang berpola linier sehingga kemampuan non-linier LightGBM belum teruji penuh melampaui regresi linier Ridge, dan (b) ketergantungan pada histori puncak latih pada algoritma pohon sehingga peristiwa banjir ekstrem baru di luar cakupan historis rentan terpotong datar.
-
-Dari sisi rekayasa perangkat lunak, dua pelajaran praktis paling berharga diperoleh selama audit proyek: pertama, pentingnya pengujian otomatis pada perhitungan lag runtun waktu (terbukti dari penemuan bug penyelarasan indeks Pandas pada fungsi CCF awal); kedua, manajemen ketergantungan memori pada sistem operasi Windows saat memuat \texttt{lightgbm} berdampingan dengan \texttt{shap}/\texttt{numba}, yang terselesaikan tuntas melalui pengurutan impor pustaka serta pemanfaatan TreeSHAP native bawaan LightGBM.
-
-% ==================== BAB V PENUTUP ====================
+% ==================== BAB VI PENUTUP ====================
 \chapter{Penutup}
 
 \section{Kesimpulan}
-Berdasarkan seluruh tahapan perancangan, implementasi, dan evaluasi yang telah dilaksanakan, diperoleh empat kesimpulan utama:
-\begin{enumerate}
-    \item Interpolasi linier berbasis waktu berhasil memulihkan 145 nilai hilang tanpa memutus kontinuitas kurva air, dan perbaikan CCF posisional membuktikan jeda waktu rambat banjir Ciliwung sebesar \textbf{+3 jam} (Katulampa ke Depok, $R=0{,}9663$), \textbf{+4 jam} (Depok ke Manggarai, $R=0{,}9455$), serta \textbf{+7 jam} kumulatif ($R=0{,}8851$).
-    \item Model LightGBM \textit{multi-step} yang disetel melalui validasi kronologis mencapai $\text{MAE}=4{,}13\text{ cm}$ ($R^2=0{,}9398$) di $t+1$ jam, $\text{MAE}=4{,}17\text{ cm}$ ($R^2=0{,}9394$) di $t+3$ jam, dan $\text{MAE}=5{,}41\text{ cm}$ ($\text{RMSE}=6{,}77\text{ cm}$, $R^2=0{,}9014$) di horizon peringatan dini $t+6$ jam.
-    \item Dibandingkan \textit{Persistence Baseline} pada $t+6$ jam, LightGBM menurunkan galat sebesar \textbf{72,7\%}, mengungguli \textit{Random Forest} di seluruh horizon, serta mencatat rerata \textit{5-Fold Expanding Window CV} $\text{Macro-F1}=0{,}8530$ ($t+6$) sekaligus mengungkap batas ekstrapolasi model pohon pada lipatan data latih awal.
-    \item Audit TreeSHAP mengonfirmasi dominasi fitur hulu (\texttt{katulampa\_lag\_1h} hingga lebih dari $+50\text{ cm}$) saat banjir, dan integrasinya ke dalam server \textit{streaming} FastAPI WebSocket mencapai latensi rata-rata \textbf{9,39 ms per sampel} dengan 6/6 kasus uji \texttt{pytest} berstatus lulus.
+Berdasarkan perancangan, perbaikan metodologi, pengujian statistik, dan implementasi sistem yang telah dilakukan, diperoleh empat kesimpulan utama yang menjawab langsung seluruh rumusan masalah:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Akurasi \& Validitas Evaluasi (Menjawab RM-1):} Protokol bebas kebocoran (imputasi kausal \texttt{ffill}, \textit{target observation masking}, serta \textit{purge gap} 6 jam) menempatkan kinerja Direct LightGBM pada $\text{RMSE}=5{,}44\text{ cm}$ ($t+1$), $5{,}40\text{ cm}$ ($t+3$), dan $6{,}72\text{ cm}$ ($t+6$; $R^2=0{,}9048$), mengungguli \textit{Persistence Baseline} ($25{,}39\text{ cm}$) secara sangat signifikan (uji Diebold--Mariano HLN $p<0{,}0001$). Di atas simulator aditif-linier, \textit{Tuned Ridge} ($\text{RMSE}=6{,}52\text{ cm}$ di $t+6$) tetap mengungguli Direct LightGBM secara statistik ($p=0{,}0001$) karena menyentuh batas derau teoretis $\sigma_{t+6}=6{,}53\text{ cm}$.
+    \item \textbf{Ekstrapolasi Pohon vs Hibrida dan Skenario Non-Linear (Menjawab RM-2):} Evaluasi \textit{5-fold TimeSeriesSplit} menyingkap kelemahan fundamental pohon keputusan saat puncak banjir $851{,}10\text{ cm}$ di Lipatan-1 melampaui data latih sebelumnya (Direct LightGBM terpotong di $775{,}17\text{ cm}$; RMSE $11{,}07\text{ cm}$). Strategi \textbf{Hybrid Ridge+LightGBM} memulihkan proyeksi puncak menjadi $850{,}53\text{ cm}$ dan menurunkan RMSE Lipatan-1 menjadi $6{,}98\text{ cm}$. Lebih jauh, pada uji stres simulator hidrologi non-linear dengan badai Siaga 1 ($>950\text{ cm}$), Direct LightGBM ($8{,}47\text{ cm}$) dan Hybrid ($8{,}49\text{ cm}$) berhasil mengungguli Tuned Ridge ($8{,}58\text{ cm}$) karena mampu meniru atenuasi limpasan bantaran.
+    \item \textbf{Skill Peringatan Dini \& Explainable AI (Menjawab RM-3):} Pada \textit{hold-out} utama, sistem mendeteksi peristiwa banjir $\ge 750\text{ cm}$ dengan $\text{POD}=87{,}5\%$, $\text{FAR}=0{,}0\%$, $\text{PR-AUC}=1{,}000$, galat puncak $+3{,}06\text{ cm}$, galat waktu puncak $0\text{ jam}$, serta \textit{effective lead time} $6{,}0\text{ jam}$. Pada skenario ekstrem 4 kelas penuh, model mencapai $\text{Macro-F1}=0{,}9395$ dan $\text{POD}=1{,}000$. TreeSHAP bersama \textit{Permutation Importance} konsisten mengidentifikasi \texttt{katulampa\_lag\_1h} dan \texttt{hour\_cos} sebagai penggerak dominan sekaligus lolos uji kewajaran label acak.
+    \item \textbf{Kinerja Layanan Streaming (Menjawab RM-4):} Pipeline modul tunggal FastAPI--WebSocket--SQLite berjalan deterministik tanpa perbedaan fitur luring--daring, mencatat latensi \textit{end-to-end} median $25{,}46\text{ ms}$ ($p_{95}=29{,}04\text{ ms} < 50\text{ ms}$) pada CPU standar, serta lolos seluruh 6 kasus uji \texttt{pytest}.
 \end{enumerate}
 
-\section{Saran}
-Pengembangan lanjutan diarahkan pada empat prioritas: menguji pipeline memakai data telemetri historis riil multi-tahun Dinas SDA/BPBD DKI Jakarta, memasukkan fitur eksogen curah hujan BMKG/satelit serta pasang surut air laut muara, mengevaluasi model hibrida linier-pohon atau regresi kuantil agar ekstrapolasi puncak lebih tangguh, dan membundel pustaka grafik frontend (\texttt{Chart.js}) secara lokal untuk deployment intranet yang terisolasi penuh dari internet.
+\section{Saran Pengembangan Lanjutan}
+Untuk membawa prototipe ini menuju pemakaian operasional nyata di lapangan, direkomendasikan empat langkah lanjutan:
+\begin{enumerate}[leftmargin=1.5em]
+    \item Mengintegrasikan data telemetri riil BPBD DKI Jakarta / Dinas SDA minimal 2--3 musim hujan lengkap disertai variabel eksogen curah hujan stasiun Bogor--Depok dan elevasi pasang laut Teluk Jakarta.
+    \item Menjadikan arsitektur \textbf{Hybrid Ridge+LightGBM} (atau model residual kuantil terkalibrasi \textit{Conformalized Quantile Regression}) sebagai model produksi utama guna memadukan kemampuan ekstrapolasi linear dan penangkapan atenuasi non-linear.
+    \item Menyediakan bundel lokal pustaka grafik (\texttt{Chart.js}) di direktori statis agar dashboard dapat berjalan 100\% luring di jaringan intranet pos jaga pintu air tanpa akses internet.
+    \item Menerapkan pemantauan \textit{data drift} otomatis untuk mendeteksi perubahan kalibrasi sensor atau pendangkalan alur sungai secara berkala.
+\end{enumerate}
+
+\section{Ketersediaan Data dan Kode (\textit{Data and Code Availability})}
+Seluruh kode sumber pembangkit data, praproses kausal, eksperimen audit statistik, layanan web, pengujian \texttt{pytest}, dan sumber \LaTeX{} laporan ini tersedia terbuka pada repositori GitHub resmi proyek:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Repositori GitHub:}\\\url{https://github.com/desmanveliushalawa/sensor-stream-anomalai-pipeline}
+    \item \textbf{Lingkungan Perangkat Lunak Teruji:} Python \texttt{3.12.5}, LightGBM \texttt{4.7.0}, SHAP \texttt{0.48.0}, scikit-learn \texttt{1.5.2}, SciPy \texttt{1.15.2}, pandas \texttt{2.2.3}, NumPy \texttt{1.26.4}, Matplotlib \texttt{3.9.2}, FastAPI \texttt{0.136.3}, SQLAlchemy \texttt{2.0.51}, pytest \texttt{9.1.1}.
+    \item \textbf{Perintah Reproduksi Lengkap:}
+    \begin{enumerate}
+        \item \texttt{python -m src.data.fetch\_ciliwung\_data}
+        \item \texttt{python -m src.data.clean\_data}
+        \item \texttt{python -m src.models.audit\_experiments}
+        \item \texttt{python -m pytest -v}
+    \end{enumerate}
+\end{itemize}
 
 % ==================== DAFTAR PUSTAKA ====================
-\begin{thebibliography}{9}
-\bibitem{bpbd2023} BPBD DKI Jakarta. (2023). \textit{Buku Saku Panduan Kesiapsiagaan Menghadapi Banjir Bagi Masyarakat}. Badan Penanggulangan Bencana Daerah Provinsi DKI Jakarta.
-\bibitem{chow1988} Chow, V. T., Maidment, D. R., \& Mays, L. W. (1988). \textit{Applied Hydrology}. McGraw-Hill.
-\bibitem{ke2017} Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., \& Liu, T. Y. (2017). LightGBM: A Highly Efficient Gradient Boosting Decision Tree. \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 30, 3146-3154.
-\bibitem{lundberg2020} Lundberg, S. M., Erion, G., Chen, H., DeGrave, A., Prutkin, J. M., Nair, B., Katz, R., Himmelfarb, J., Bansal, N., \& Lee, S. I. (2020). From local explanations to global understanding with explainable AI for trees. \textit{Nature Machine Intelligence}, 2, 56-67.
-\bibitem{lundberg2017} Lundberg, S. M., \& Lee, S. I. (2017). A Unified Approach to Interpreting Model Predictions. \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 30, 4765-4774.
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Daftar Pustaka}
+
+\bibitem{bpbd2024}
+BPBD Provinsi DKI Jakarta \& Dinas Sumber Daya Air DKI Jakarta. (2024). \textit{Sistem Peringatan Dini Bencana Banjir dan Standar Tinggi Muka Air Pintu Air DKI Jakarta (Katulampa--Depok--Manggarai)}. Pemerintah Provinsi DKI Jakarta.
+
+\bibitem{chow1988}
+Chow, V. T., Maidment, D. R., \& Mays, L. W. (1988). \textit{Applied Hydrology}. McGraw-Hill Book Company, New York. ISBN 978-0-07-010810-3.
+
+\bibitem{box2015}
+Box, G. E. P., Jenkins, G. M., Reinsel, G. C., \& Ljung, G. M. (2015). \textit{Time Series Analysis: Forecasting and Control} (5th ed.). John Wiley \& Sons. ISBN 978-1-118-67502-1.
+
+\bibitem{mosavi2018}
+Mosavi, A., Ozturk, P., \& Chau, K.-W. (2018). Flood Prediction Using Machine Learning Models: Literature Review. \textit{Water}, 10(11), 1536.
+
+\bibitem{kratzert2018}
+Kratzert, F., Klotz, D., Brenner, C., Schulz, K., \& Herrnegger, M. (2018). Rainfall--runoff modelling using Long Short-Term Memory (LSTM) networks. \textit{Hydrology and Earth System Sciences}, 22(11), 6005--6022.
+
+\bibitem{breiman2001}
+Breiman, L. (2001). Random Forests. \textit{Machine Learning}, 45(1), 5--32.
+
+\bibitem{ke2017}
+Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., \& Liu, T.-Y. (2017). LightGBM: A Highly Efficient Gradient Boosting Decision Tree. \textit{Advances in Neural Information Processing Systems (NeurIPS)}, Vol. 30, pp. 3146--3154.
+
+\bibitem{grinsztajn2022}
+Grinsztajn, L., Oyallon, E., \& Varoquaux, G. (2022). Why do tree-based models still outperform deep learning on typical tabular data? \textit{Advances in Neural Information Processing Systems (NeurIPS)}, Vol. 35, pp. 507--520.
+
+\bibitem{hoerl1970}
+Hoerl, A. E., \& Kennard, R. W. (1970). Ridge Regression: Biased Estimation for Nonorthogonal Problems. \textit{Technometrics}, 12(1), 55--67.
+
+\bibitem{taieb2012}
+Ben Taieb, S., Bontempi, G., Atiya, A. F., \& Sorjamaa, A. (2012). A review and comparison of strategies for multi-step ahead time series forecasting based on the NN5 forecasting competition. \textit{Expert Systems with Applications}, 39(8), 7067--7083.
+
+\bibitem{bergmeir2018}
+Bergmeir, C., Hyndman, R. J., \& Koo, B. (2018). A note on the validity of cross-validation for evaluating autoregressive time series prediction. \textit{Computational Statistics \& Data Analysis}, 120, 70--83.
+
+\bibitem{hyndman2021}
+Hyndman, R. J., \& Athanasopoulos, G. (2021). \textit{Forecasting: Principles and Practice} (3rd ed.). OTexts, Melbourne.
+
+\bibitem{nash1970}
+Nash, J. E., \& Sutcliffe, J. V. (1970). River flow forecasting through conceptual models part I --- A discussion of principles. \textit{Journal of Hydrology}, 10(3), 282--290.
+
+\bibitem{gupta2009}
+Gupta, H. V., Kling, H., Yilmaz, K. K., \& Martinez, G. F. (2009). Decomposition of the mean squared error and NSE performance criteria: Implications for improving hydrological modelling. \textit{Journal of Hydrology}, 377(1--2), 80--91.
+
+\bibitem{schaefer1990}
+Schaefer, J. T. (1990). The Critical Success Index as an Indicator of Warning Skill. \textit{Weather and Forecasting}, 5(4), 570--575.
+
+\bibitem{diebold1995}
+Diebold, F. X., \& Mariano, R. S. (1995). Comparing Predictive Accuracy. \textit{Journal of Business \& Economic Statistics}, 13(3), 253--263.
+
+\bibitem{harvey1997}
+Harvey, D., Leybourne, S., \& Newbold, P. (1997). Testing the equality of prediction mean squared errors. \textit{International Journal of Forecasting}, 13(2), 281--291.
+
+\bibitem{politis1994}
+Politis, D. N., \& Romano, J. P. (1994). The Stationary Bootstrap. \textit{Journal of the American Statistical Association}, 89(428), 1303--1313.
+
+\bibitem{koenker1978}
+Koenker, R., \& Bassett, G. (1978). Regression Quantiles. \textit{Econometrica}, 46(1), 33--50.
+
+\bibitem{lundberg2017}
+Lundberg, S. M., \& Lee, S.-I. (2017). A Unified Approach to Interpreting Model Predictions. \textit{Advances in Neural Information Processing Systems (NeurIPS)}, Vol. 30, pp. 4765--4774.
+
+\bibitem{lundberg2020}
+Lundberg, S. M., Erion, G., Chen, H., DeGrave, A., Prutkin, J. M., Nair, B., Katz, R., Himmelfarb, J., Bansal, N., \& Lee, S.-I. (2020). From local explanations to global understanding with explainable AI for trees. \textit{Nature Machine Intelligence}, 2(1), 56--67.
+
+\bibitem{aas2021}
+Aas, K., Jullum, M., \& L{\o}land, A. (2021). Explaining individual predictions when features are dependent: More accurate approximations to Shapley values. \textit{Artificial Intelligence}, 298, 103502.
+
+\bibitem{sculley2015}
+Sculley, D., Holt, G., Golovin, D., Davydov, E., Phillips, T., Ebner, D., Chaudhary, V., Young, M., Crespo, J. F., \& Dennison, D. (2015). Hidden Technical Debt in Machine Learning Systems. \textit{Advances in Neural Information Processing Systems (NeurIPS)}, Vol. 28, pp. 2503--2511.
+
+\bibitem{chapman2000}
+Chapman, P., Clinton, J., Kerber, R., Khabaza, T., Reinartz, T., Shearer, C., \& Wirth, R. (2000). \textit{CRISP-DM 1.0: Step-by-step data mining guide}. SPSS Inc. / CRISP-DM Consortium.
+
 \end{thebibliography}
 
 % ==================== LAMPIRAN ====================
 \appendix
-\renewcommand{\chaptername}{LAMPIRAN}
-\renewcommand{\thechapter}{\Alph{chapter}}
-\renewcommand{\thesection}{\Alph{chapter}.\arabic{section}}
-\renewcommand{\thefigure}{\Alph{chapter}.\arabic{figure}}
-\renewcommand{\thetable}{\Alph{chapter}.\arabic{table}}
+\renewcommand{\thesection}{\thechapter.\arabic{section}}
+\renewcommand{\thefigure}{\thechapter.\arabic{figure}}
+\renewcommand{\thetable}{\thechapter.\arabic{table}}
 
-\chapter{Kode Program Inti}
-\section{Data Preprocessing dan CCF (\texttt{src/data/clean\_data.py})}
-\begin{lstlisting}[language=Python]
-def compute_cross_correlation(series_x, series_y, max_lag=15):
-    lags = np.arange(0, max_lag + 1)
-    correlations = np.array([series_x.shift(lag).corr(series_y) for lag in lags], dtype=float)
-    return lags, correlations
+\chapter{Kode Sumber Modul Fitur Tunggal (\texttt{lag\_builder.py})}
+Berikut merupakan kode utuh modul \texttt{src/features/lag\_builder.py} yang menjamin konsistensi 100\% antara tahap pelatihan luring dan layanan \textit{streaming} daring.
 
-df_clean = df_raw.copy().set_index("timestamp")
-df_clean = df_clean.interpolate(method="time").bfill().ffill().reset_index()
-df_clean["status_siaga"] = map_alert_status_array(df_clean["manggarai_cm"])
-\end{lstlisting}
+\IfFileExists{../src/features/lag_builder.py}{
+  \lstinputlisting[language=Python]{../src/features/lag_builder.py}
+}{
+  \lstinputlisting[language=Python]{src/features/lag_builder.py}
+}
 
-\section{Feature Engineering (\texttt{src/features/lag\_builder.py})}
-\begin{lstlisting}[language=Python]
-def build_spatio_temporal_features(df, is_training=True):
-    df = df.copy()
-    for lag in range(1, 9):
-        df[f"katulampa_lag_{lag}h"] = df["katulampa_cm"].shift(lag)
-    for lag in range(1, 6):
-        df[f"depok_lag_{lag}h"] = df["depok_cm"].shift(lag)
-    for lag in range(1, 4):
-        df[f"manggarai_lag_{lag}h"] = df["manggarai_cm"].shift(lag)
-    # Dilanjutkan rate of rise, rolling stats 6h, diurnal sin/cos, serta target shift
-\end{lstlisting}
-
-\section{Pelatihan dan Penyimpanan Model (\texttt{train\_lightgbm.py})}
-\begin{lstlisting}[language=Python]
-best_params, best_rounds, trials = tune_lightgbm_params(
-    X_sub_train, y_sub_train, X_val, y_val, feature_cols
-)
-dfull_train = lgb.Dataset(X_train_pool, label=y_train_pool, feature_name=feature_cols)
-booster = lgb.train(best_params, dfull_train, num_boost_round=best_rounds)
-booster.save_model(str(model_path))
-\end{lstlisting}
-
-\chapter{Hasil Lengkap Eksperimen dan Tuning}
-\section{Hasil Grid Tuning Validation Slice}
-\begin{table}[H]
-\centering
-\caption{Tiga Kombinasi Teratas Hyperparameter Tuning per Horizon}
-\label{tab:tuning_grid}
-\small
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{cccccccc}
-\toprule
-\textbf{Horizon} & \textbf{Rank} & \textbf{LR} & \textbf{Max Depth} & \textbf{Num Leaves} & \textbf{Iterasi} & \textbf{Val RMSE} & \textbf{Val MAE} \\
-\midrule
-$t+1$ & \textbf{1} & \textbf{0,05} & \textbf{4} & \textbf{15} & \textbf{177} & \textbf{5,508 cm} & \textbf{4,351 cm} \\
-$t+1$ & 2 & 0,05 & 4 & 31 & 170 & 5,514 cm & 4,357 cm \\
-$t+1$ & 3 & 0,03 & 4 & 15 & 272 & 5,529 cm & 4,374 cm \\
-\midrule
-$t+3$ & \textbf{1} & \textbf{0,05} & \textbf{4} & \textbf{31} & \textbf{134} & \textbf{5,617 cm} & \textbf{4,436 cm} \\
-$t+3$ & 2 & 0,05 & 4 & 15 & 125 & 5,618 cm & 4,435 cm \\
-$t+3$ & 3 & 0,03 & 4 & 31 & 191 & 5,628 cm & 4,417 cm \\
-\midrule
-$t+6$ & \textbf{1} & \textbf{0,05} & \textbf{6} & \textbf{15} & \textbf{116} & \textbf{6,803 cm} & \textbf{5,541 cm} \\
-$t+6$ & 2 & 0,03 & 4 & 15 & 181 & 6,821 cm & 5,546 cm \\
-$t+6$ & 3 & 0,03 & 6 & 15 & 176 & 6,837 cm & 5,554 cm \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\section{Rincian Performa 5-Fold Expanding Window CV ($t+6$ Jam)}
-\begin{table}[H]
-\centering
-\caption{Skor Evaluasi Lintas Fold pada Horizon +6 Jam}
-\label{tab:cv_folds}
-\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{C{1.4cm} C{1.5cm} C{1.6cm} C{1.3cm} C{1.6cm} L{5.0cm}}
-\toprule
-\textbf{Fold} & \textbf{MAE (cm)} & \textbf{RMSE (cm)} & \textbf{$R^2$} & \textbf{Macro-F1} & \textbf{Karakteristik Data Uji} \\
-\midrule
-Fold 1 & 6,73 & 11,06 & 0,8807 & 0,6361 & Memuat puncak awal 855,0 cm (belum ada di set latih) \\
-Fold 2 & 5,77 & 7,42 & 0,9661 & 0,9841 & Transisi siaga terekam akurat setelah puncak masuk latih \\
-Fold 3 & 5,76 & 7,21 & 0,8905 & 1,0000 & Seluruh transisi kelas uji tepat \\
-Fold 4 & 5,77 & 7,16 & 0,9550 & 0,6449 & Variasi transisi tepi ambang siaga \\
-Fold 5 & 5,35 & 6,74 & 0,9111 & 1,0000 & Periode akhir uji stabil \\
-\midrule
-\textbf{Rata-rata} & \textbf{5,88} & \textbf{7,92} & \textbf{0,9207} & \textbf{0,8530} & \textbf{Melampaui target keberhasilan proyek} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\chapter{Dokumentasi API dan Kanal WebSocket}
-Server berjalan pada \texttt{http://localhost:8080} via perintah \texttt{python -m uvicorn web.app:app --reload --port 8080} dengan spesifikasi endpoint berikut:
-\begin{itemize}
-    \item \texttt{GET /}: Menyajikan antarmuka web dashboard pemantauan (\texttt{web/\allowbreak templates/\allowbreak index.html}).
-    \item \texttt{GET /health}: Memeriksa kesiapan 3 model \texttt{.txt}, konektivitas SQLite (\texttt{SELECT 1}), keadaan streaming, dan jumlah klien WebSocket aktif.
-    \item \texttt{GET /api/latest}: Memicu satu siklus inferensi \texttt{streamer.step()} dan mengembalikan JSON berisi \texttt{telemetry}, \texttt{forecasts}, dan \texttt{explainability}.
-    \item \texttt{GET /api/history?limit=40}: Mengambil rekaman historis terbaru dari \texttt{water\_\allowbreak level\_\allowbreak telemetry}.
-    \item \texttt{POST /api/stream/toggle} dan \texttt{POST /api/stream/step}: Mengaktifkan/menjeda aliran otomatis 2 detik atau melangkah manual 1 jam.
-    \item \texttt{WS /ws}: Kanal WebSocket dua arah yang mendorong payload pembaruan tiap 2 detik serta menerima perintah teks \texttt{"step"}.
-\end{itemize}
-
-\chapter{Panduan Pengguna Dashboard Monitoring}
-\begin{enumerate}
-    \item Pastikan basis data siap (\texttt{python -m src.database.connection}) dan jalankan server dengan \texttt{python -m uvicorn web.app:app --reload --port 8080}.
-    \item Panel fokus sebelah kiri menampilkan tinggi muka air aktual Pintu Air Manggarai, laju kenaikan (\texttt{cm/jam}), indikator posisi terhadap ambang Siaga 3/2/1, serta ringkasan faktor pemicu dominan TreeSHAP \textit{real-time}.
-    \item Panel sisi kanan menyajikan pembacaan pos penyangga hulu (Katulampa dan Depok) beserta tabel proyeksi $+1$, $+3$, dan $+6$ jam ke depan.
-    \item Bagian bawah menampilkan grafik bergerak kontinu \texttt{Chart.js} yang otomatis terisi riwayat terbaru saat halaman dibuka, disertai tombol \textbf{Jeda / Lanjut}, \textbf{+1 Jam}, dan pengalih tema \textbf{Mode Gelap / Mode Terang}.
+\chapter{Skema Basis Data SQLite dan Spesifikasi Kebutuhan Lengkap}
+\section{Skema Tabel Basis Data}
+Sistem menyimpan seluruh riwayat telemetri dan prediksi di dalam basis data \texttt{telemetry.db} melalui tiga tabel relasional utama yang didefinisikan oleh SQLAlchemy ORM (\texttt{src/database/models.py}):
+\begin{enumerate}[leftmargin=1.5em]
+    \item \texttt{water\_level\_telemetry}: Menyimpan \texttt{timestamp} (unik, kunci pencarian), \texttt{katulampa\_cm}, \texttt{depok\_cm}, \texttt{manggarai\_cm}, \texttt{actual\_status\_code}, \texttt{actual\_status\_label}, dan \texttt{created\_at}.
+    \item \texttt{water\_level\_forecasts}: Menyimpan hasil prediksi multi-horizon menggunakan \texttt{reference\_time}, \texttt{target\_time}, \texttt{horizon\_hours} ($1, 3, 6$), \texttt{predicted\_cm}, \texttt{predicted\_status\_code}, \texttt{predicted\_status\_label}, dan \texttt{dominant\_factor} (ringkasan TreeSHAP).
+    \item \texttt{system\_alert\_logs}: Mencatat peringatan dini otomatis setiap kali proyeksi horizon $t+6$ masuk kategori Kritis (kode 2) atau Bencana (kode 1) berupa \texttt{alert\_time}, \texttt{horizon\_hours}, \texttt{predicted\_cm}, dan \texttt{message}.
 \end{enumerate}
 
-\chapter{Glosarium}
-\begin{description}[leftmargin=3.8cm,style=nextline]
-    \item[CCF] \textit{Cross-Correlation Function}, ukuran korelasi dua deret waktu pada berbagai pergeseran lag waktu $\tau$.
-    \item[CRISP-DM] Kerangka kerja enam tahap proyek sains data dari pemahaman bisnis hingga deployment.
-    \item[Data Leakage] Kebocoran informasi masa depan atau data uji ke dalam proses pelatihan model.
-    \item[Expanding Window CV] Validasi silang runtun waktu dengan ukuran data latih yang terus bertambah secara kronologis.
-    \item[LightGBM] Implementasi \textit{Gradient Boosted Decision Tree} berbasis histogram dan pertumbuhan daun \textit{leaf-wise}.
-    \item[Macro-F1] Rata-rata sederhana skor F1 seluruh kelas status tanpa pembobotan frekuensi sampel.
-    \item[Rate of Rise] Laju perubahan tinggi permukaan air per satuan waktu ($\Delta H/\Delta t$, dalam satuan $\text{cm/jam}$).
-    \item[Spatio-Temporal Lag] Nilai histori sensor di stasiun hulu/tengah pada beberapa jam lalu yang memengaruhi kondisi hilir.
-    \item[TreeSHAP] Metode teori permainan untuk menghitung kontribusi fitur secara eksak pada model berbasis pohon.
-\end{description}
+\section{Rincian Kebutuhan Fungsional dan Non-Fungsional (SRS-PSD-001)}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{FR-01 (Data Ingestion):} Sistem membaca dan memvalidasi aliran telemetri 3 pos secara kronologis berurutan tanpa nilai kosong pasca-imputasi kausal.
+    \item \textbf{FR-02 (Dynamic Feature Extraction):} Menghitung 31 fitur \textit{spatio-temporal} (lag hulu $1\text{--}8$j, tengah $1\text{--}5$j, hilir $1\text{--}3$j, $\Delta 1$j/$\Delta 3$j, statistik bergulir 6j, diurnal $\sin/\cos$) di memori kerja.
+    \item \textbf{FR-03 (Multi-Step Inference):} Menjalankan tiga model \texttt{.txt} native LightGBM untuk memproyeksikan ketinggian $t+1$, $t+3$, dan $t+6$ jam per kedatangan data.
+    \item \textbf{FR-04 (Explainability Attribution):} Mengekstrak nilai kontribusi fitur lokal TreeSHAP pada $t+6$ jam dan menampilkan pemicu utama beserta arah pengaruhnya ($\pm\text{ cm}$).
+    \item \textbf{FR-05 (Data Persistence):} Memastikan penyimpanan telemetri, 3 ramalan, dan log alarm berjalan dalam satu transaksi SQLite atomik (mendukung pemulihan saat ulang).
+    \item \textbf{FR-06 (Real-Time WebSocket Push):} Menyiarkan payload JSON terbaru melalui jalur dupleks \texttt{/ws} serta kontrol interaktif (\textit{Jeda/Mulai}, \textit{+1 Jam}).
+    \item \textbf{NFR-01 s.d. NFR-04:} Latensi \textit{end-to-end} $<50\text{ ms}$ di CPU standar, berjalan tanpa GPU ($\le 512\text{ MB}$ RAM), bebas kebocoran data evaluasi, serta mandiri di Python \texttt{3.12+}.
+\end{itemize}
+
+\chapter{Rincian Hasil Penyetelan Grid dan 5-Fold Cross-Validation}
+Tabel \ref{tab:cv-folds-detail} menyajikan metrik terperinci tiap lipatan \textit{5-Fold TimeSeriesSplit (gap=6 jam)} untuk empat model utama pada horizon peringatan dini kritis $t+6$ jam.
+
+\begin{table}[H]
+\centering
+\caption{Rincian Metrik RMSE ($\text{cm}$) dan $R^2$ per Lipatan pada Horizon $t+6$ Jam (\texttt{gap=6})}
+\label{tab:cv-folds-detail}
+\begin{tabular}{@{} C{1.2cm} C{2.2cm} C{2.2cm} C{2.2cm} C{2.2cm} C{2.2cm} @{}}
+\toprule
+\textbf{Lipatan} & \textbf{Maks Aktual ($\text{cm}$)} & \textbf{Persistence RMSE} & \textbf{Tuned Ridge RMSE} & \textbf{Direct LGBM RMSE} & \textbf{Hybrid RMSE} \\
+\midrule
+Fold 1 & 851,1 & 29,05 & 6,58 & 11,07 & 6,98 \\
+Fold 2 & 845,5 & 30,87 & 6,52 & 7,10 & 6,77 \\
+Fold 3 & 787,9 & 26,41 & 6,56 & 6,93 & 6,59 \\
+Fold 4 & 851,5 & 29,48 & 6,67 & 7,03 & 6,83 \\
+Fold 5 & 785,0 & 27,65 & 6,38 & 6,57 & 6,47 \\
+\midrule
+\textbf{Rata-rata} & --- & \textbf{28,69} & \textbf{6,54} & \textbf{7,74} & \textbf{6,73} \\
+\textbf{Std. Dev.} & --- & \textbf{1,70} & \textbf{0,11} & \textbf{1,87} & \textbf{0,18} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\chapter{Panduan Operasional dan Antarmuka Dashboard}
+Untuk menjalankan sistem pemantauan secara lokal dari direktori utama proyek:
+\begin{lstlisting}[language=bash]
+python -m uvicorn web.app:app --host 127.0.0.1 --port 8000
+\end{lstlisting}
+Setelah layanan aktif, buka browser menuju \url{http://127.0.0.1:8000/}. Antarmuka menampilkan: (1) elevasi aktual Manggarai, laju kenaikan per jam ($\Delta H$), pita progres 4 ambang BPBD, serta penjelasan pemicu dominan TreeSHAP; (2) pembacaan stasiun hulu Katulampa dan tengah Depok; (3) proyeksi tabel horizon $+1$, $+3$, $+6$ jam beserta metrik akurasi terkini; serta (4) grafik deret waktu interaktif aktual vs proyeksi multi-step dengan dukungan tombol kontrol aliran (\textit{Aliran Aktif / Jeda}), simulasi maju manual (\textit{+1 Jam}), dan pengalih mode terang/gelap. Gambar \ref{fig:ui-preview} memperlihatkan hasil tangkapan layar aktual dashboard yang berjalan terhubung ke WebSocket.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\linewidth]{dashboard_ui_preview.png}
+    \caption{Tangkapan layar aktual antarmuka web pemantauan Pintu Air Manggarai saat terhubung ke aliran WebSocket \texttt{/ws}.}
+    \label{fig:ui-preview}
+\end{figure}
+
+\chapter{Rekam Verifikasi Pengujian Otomatis (\texttt{pytest})}
+Seluruh pengujian fungsionalitas dan kesetaraan fitur pada \texttt{tests/test\_pipeline.py} dieksekusi setelah revisi akhir kode dengan hasil lulus sempurna ($6/6$ PASSED):
+\begin{lstlisting}
+============================= test session starts =============================
+platform win32 -- Python 3.12.5, pytest-9.1.1, pluggy-1.6.0
+rootdir: D:\Project Desman\Project PSD
+collecting ... collected 6 items
+
+tests/test_pipeline.py::test_ccf_positional_shift_detects_exact_lag PASSED [ 16%]
+tests/test_pipeline.py::test_bpbd_status_thresholds_consistency PASSED   [ 33%]
+tests/test_pipeline.py::test_offline_and_online_features_match PASSED    [ 50%]
+tests/test_pipeline.py::test_online_feature_vector_requires_minimum_rows PASSED [ 66%]
+tests/test_pipeline.py::test_fastapi_core_endpoints PASSED               [ 83%]
+tests/test_pipeline.py::test_websocket_and_isolated_db_persistence PASSED [100%]
+
+============================== 6 passed in 2.68s ==============================
+\end{lstlisting}
 
 \end{document}

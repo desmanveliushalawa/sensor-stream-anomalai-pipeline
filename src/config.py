@@ -50,6 +50,7 @@ LGB_PARAMS = {
     "num_leaves": 31,
     "max_depth": 6,
     "subsample": 0.85,
+    "subsample_freq": 1,
     "colsample_bytree": 0.85,
     "random_state": 42,
     "verbose": -1,

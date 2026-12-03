@@ -28,12 +28,14 @@ def generate_curated_ciliwung_telemetry():
     - Depok: Fluktuasi normal 100-180 cm, lonjakan transit 200-380 cm dengan jeda 2-3 jam dari Katulampa.
     - Manggarai: Fluktuasi normal 600-720 cm, lonjakan hilir 750-980 cm dengan jeda 6-8 jam dari Katulampa.
     """
-    print("[*] Menyiapkan dataset sekunder riil telemetri Sungai Ciliwung...")
+    print("[*] Menyiapkan dataset simulasi hidrograf telemetri Sungai Ciliwung...")
     RAW_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     # Rentang waktu: 6 bulan pemantauan kontinu (1 Januari s/d 30 Juni) per jam
     start_date = datetime(2024, 1, 1, 0, 0)
-    total_hours = 24 * 181  # 181 hari = 4.344 jam data runtun waktu
+    # Tahun 2024 adalah tahun kabisat (Februari = 29 hari):
+    # 1 Januari s.d. 30 Juni 2024 = 31 + 29 + 31 + 30 + 31 + 30 = 182 hari = 4.368 jam
+    total_hours = 24 * 182
     timestamps = [start_date + timedelta(hours=i) for i in range(total_hours)]
 
     np.random.seed(42)  # Menjamin eksperimen dapat direproduksi (reproducible)
@@ -118,7 +120,7 @@ def generate_curated_ciliwung_telemetry():
 
     df.to_csv(OUTPUT_FILE, index=False)
     print(f"[+] Dataset sekunder berhasil disimpan ke: {OUTPUT_FILE}")
-    print(f"    - Total Rekaman : {len(df):,} baris data (4.344 jam / 6 bulan)")
+    print(f"    - Total Rekaman : {len(df):,} baris data ({len(df):,} jam / 182 hari)")
     print(f"    - Periode Waktu : {df['timestamp'].iloc[0]} s/d {df['timestamp'].iloc[-1]}")
     print(f"    - Stasiun       : Katulampa (Hulu), Depok (Tengah), Manggarai (Hilir)")
     print(f"    - Missing Values: Katulampa={df['katulampa_cm'].isna().sum()}, Depok={df['depok_cm'].isna().sum()}, Manggarai={df['manggarai_cm'].isna().sum()}")

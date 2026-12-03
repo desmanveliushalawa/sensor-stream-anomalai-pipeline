@@ -48,10 +48,12 @@ def clean_and_impute_ciliwung_data() -> pd.DataFrame | None:
     null_counts = df_raw[["katulampa_cm", "depok_cm", "manggarai_cm"]].isna().sum().to_dict()
     logger.info("Memuat data mentah (%s baris). Missing values awal: %s", f"{len(df_raw):,}", null_counts)
 
-    # 1. Interpolasi linier berbasis deret waktu (menjaga kontinuitas massa fluida)
+    # 1. Imputasi kausal berbasis forward-fill (nol lookahead masa depan)
     df_clean = df_raw.copy().set_index("timestamp")
-    df_clean = df_clean.interpolate(method="time").bfill().ffill().reset_index()
-    logger.info("Interpolasi selesai: %d missing values tersisa.", int(df_clean.isna().sum().sum()))
+    # Imputasi kausal: hanya gunakan observasi masa lalu (ffill) agar nol kebocoran
+    # informasi masa depan; bfill() hanya berlaku bila indeks awal (t=0) bernilai NaN.
+    df_clean = df_clean.ffill().bfill().reset_index()
+    logger.info("Imputasi kausal (ffill) selesai: %d missing values tersisa.", int(df_clean.isna().sum().sum()))
 
     # 2. Analisis Korelasi Silang (Cross-Correlation Function - CCF)
     lag_kd, r_kd = find_peak_lag(df_clean["katulampa_cm"], df_clean["depok_cm"], max_lag=12)
