@@ -1,165 +1,139 @@
-Berikut adalah cetak biru (*blueprint*) dan **Roadmap 7 Hari (1 Minggu)** pelaksanaan proyek dari nol hingga selesai menjadi sistem utuh yang siap dipresentasikan.
+# 🗺️ ROADMAP PENELITIAN & REKAYASA SISTEM
+*(Research & System Engineering Roadmap)*
+
+> **Judul Proyek**:  
+> **"Automasi Pipeline Streaming dan Peramalan Multi-Step Muka Air Pintu Air Manggarai Menggunakan LightGBM"**  
+> *(English: "Automated Streaming Pipeline and Multi-Step Water Level Forecasting at Manggarai Water Gate Using LightGBM")*
 
 ---
 
-## 1. Ringkasan Proyek & Output Akhir
+## 📜 1. Aturan Kolaborasi, Prinsip Eksekusi, & Format Pembelajaran
+*(Collaboration Rules, Execution Principles, & Learning Format)*
 
-### A. Proyek Ini Tentang Apa?
-Proyek ini bertajuk:
-> **"Automasi Pipeline Streaming Data Sensor dan Deteksi Anomali Real-Time Berbasis Machine Learning dengan Interactive Dashboard"**
+Dalam pelaksanaan proyek ini, berlaku aturan mutlak sebagai berikut:
 
-Proyek ini mereplikasi sistem monitoring industri modern (*Industrial IoT & Predictive Maintenance*). Sistem bekerja secara otomatis mengambil aliran data telemetri sensor mesin pabrik (*suhu udara, suhu proses, kecepatan putar, torsi, keausan alat*), melakukan pembersihan dan validasi data secara otomatis (*data pipeline*), memprediksi potensi kegagalan/anomali mesin secara seketika (*Machine Learning inference*), menyimpannya ke database terstruktur, dan memvisualisasikannya ke dashboard interaktif.
-
-### B. Seperti Apa Output Akhirnya?
-1. **Automated Streaming Pipeline**: Script penghasil aliran data sensor (meniru sensor fisik pabrik) yang mengirim data secara kontinyu ke sistem pipeline otomatis.
-2. **ML Anomaly & Failure Detector**: Model Machine Learning yang berjalan secara otomatis untuk mendeteksi apakah kondisi sensor saat ini normal atau berisiko rusak (*Overheat, Overstrain, Tool Wear, Power Failure*).
-3. **Database Terstruktur**: Database lokal (SQLite / DuckDB / PostgreSQL) yang terus terisi data telemetri historis dan log anomali.
-4. **Metabase BI Dashboard (Fase Awal)**: Dashboard eksplorasi data analitik bisnis dengan visualisasi agregasi, metrik KPI, tren, dan log kegagalan.
-5. **Modern Real-Time Web Dashboard (Fase Akhir / Migrasi)**: Aplikasi web modern (*zero-refresh* via WebSockets) dengan grafik live bergerak, indikator *gauge* kecepatan/suhu, lampu status mesin (Normal / Warning / Critical Danger), serta panel notifikasi anomali seketika.
-6. **Laporan & Dokumentasi Proyek**: Panduan instalasi, arsitektur sistem, dan dokumentasi analitik sains data.
+1. **Peran AI: Penulis Kode & Pemandu Instruksi (Tanpa Eksekusi Langsung)**:
+   * AI bertugas menyusun arsitektur, merancang file kode, menulis modul, dan memberikan instruksi terminal secara detail.
+   * AI **tidak boleh menjalankan/mengeksekusi script implementasi secara langsung**. Setiap eksekusi, pengujian terminal, dan migrasi dilakukan oleh pengguna berdasarkan panduan langkah-demi-langkah dari AI.
+2. **Pembelajaran Teori Mendalam & Detail (*Deep Theoretical Learning*)**:
+   * Setiap modul dan tahapan kode tidak hanya disajikan langsung jadi, melainkan harus dibedah: konsep dasar hidrologi, dasar matematika algoritma (LightGBM, GOSS, EFB), perumusan fitur lag waktu, prinsip sistem terdistribusi/WebSocket, hingga interpretabilitas model (*TreeSHAP*).
+3. **Protokol Komunikasi Bilingual Paragraf demi Paragraf**:
+   * Setiap penjelasan, respon, dan diskusi disajikan dalam format bilingual:
+     * Paragraf (Bahasa Indonesia)
+     * *Paragraf Terjemahan (English)*
+     * ...dan seterusnya secara konsisten.
 
 ---
 
-## 2. Roadmap Harian (7 Hari Kerja)
+## 🏗️ 2. Standar Metodologi 11 Langkah (CRISP-DM & Software Engineering)
+*(The 11-Step Engineering & Research Methodology)*
 
+Alur kerja proyek distandarisasi menggunakan 11 pilar rekayasa perangkat lunak dan sains data:
+
+```text
+[Langkah 1]  Identifikasi Masalah & Perumusan Tujuan (Termasuk Metrik Keberhasilan Terukur)
+[Langkah 2]  Analisis Kebutuhan Sistem (Kebutuhan Fungsional & Non-Fungsional)
+[Langkah 3]  Perencanaan Proyek (Kebutuhan Tools, Timeline Kerja, & Struktur Folder Bersih)
+[Langkah 4]  Desain Sistem (Arsitektur End-to-End, Alur Data Streaming, Skema DB Relasional)
+[Langkah 5]  Setup Lingkungan & Sanitasi Awal (Git, Virtual Environment, Dependencies, .gitignore)
+[Langkah 6]  Pengumpulan Data Sekunder Riil & Eksplorasi (EDA, Validasi Kelayakan, & Uji Stasioneritas)
+[Langkah 7]  Implementasi Bertahap + Unit Testing + Commit Rutin Terstruktur (Iteratif)
+[Langkah 8]  Evaluasi Komprehensif (Metrik Regresi, Akurasi Siaga Banjir, & Validasi Bebas Leakage)
+[Langkah 9]  Dokumentasi Lengkap (README Standar Industri, Buku Petunjuk, & Draf Paper Jurnal)
+[Langkah 10] Deployment Prototipe & Simulasi Lingkungan Produksi (FastAPI + WebSocket)
+[Langkah 11] Monitoring, Logging, & Pemeliharaan Sistem (Healthcheck & Error Handling)
 ```
-[Day 1] Pondasi Data, Eksplorasi & Skema Database
-[Day 2] Pembangunan Engine Machine Learning (Deteksi Anomali)
-[Day 3] Pembuatan Data Pipeline & Streaming Engine Otomatis
-[Day 4] Setup & Integrasi Dashboard Metabase (Tahap BI)
-[Day 5] Pembangunan Backend Web Dashboard Modern (FastAPI + WebSocket)
-[Day 6] Pembangunan Frontend Visualisasi Real-Time (UI/UX)
-[Day 7] Pengujian End-to-End, Optimasi, & Dokumentasi Akhir
+
+---
+
+## 📅 3. Rincian Pelaksanaan 11 Langkah Kerja
+
+### **Langkah 1: Identifikasi Masalah & Perumusan Tujuan**
+* **Latar Masalah**: Keterlambatan deteksi banjir kiriman Sungai Ciliwung dari wilayah hulu (Bogor/Katulampa) menuju hilir (Manggarai, Jakarta Pusat).
+* **Tujuan**: Membangun sistem otomatis yang mampu meramal ketinggian air multi-step ($t+1, t+3, t+6$ jam) berbasis jeda waktu perambatan air (*lag time*).
+* **Metrik Keberhasilan**:
+  * Regresi: $R^2 > 0.85$, $MAE < 15\text{ cm}$, $RMSE < 25\text{ cm}$.
+  * Klasifikasi Status: $F1\text{-Score} > 0.80$ pada deteksi kelas Siaga 1, 2, dan 3.
+
+### **Langkah 2: Analisis Kebutuhan (Fungsional & Non-Fungsional)**
+* **Kebutuhan Fungsional (FR)**:
+  * FR-01: Sistem mampu menerima aliran data telemetri 3 pos (Katulampa, Depok, Manggarai).
+  * FR-02: Sistem otomatis menghitung *lag features* ($t-1, t-3, t-6$) dan laju kenaikan air ($\Delta H/\Delta t$).
+  * FR-03: Model LightGBM memprediksi nilai ketinggian air multi-step seketika.
+  * FR-04: Sistem menghasilkan penjelasan faktor dominan menggunakan TreeSHAP.
+  * FR-05: Sistem mem-broadcast data hasil inferensi ke dashboard via WebSocket secara *real-time*.
+* **Kebutuhan Non-Fungsional (NFR)**:
+  * NFR-01: Latensi inferensi per sampel $< 50\text{ ms}$.
+  * NFR-02: 100% dapat dijalankan secara lokal (*offline-ready*) tanpa ketergantungan API berbayar.
+  * NFR-03: Modularitas kode tinggi (mengikuti PEP 8 dan prinsip *clean code*).
+
+### **Langkah 3: Perencanaan Proyek & Struktur Repositori**
+Struktur folder ditata bersih memisahkan data mentah, data bersih, notebook riset, kode produksi, dan dokumen publikasi:
+```text
+Project PSD/
+├── data/
+│   ├── raw/                      # Data mentah asli (Katulampa, Depok, Manggarai)
+│   └── processed/                # Data bersih hasil sinkronisasi & lag engineering
+├── notebooks/                    # Eksperimen ilmiah bertahap
+│   └── 01_eda_hydrology.ipynb    # Eksplorasi hidrologi & pembuktian korelasi silang (CCF)
+├── src/                          # Modul kode produksi modular
+│   ├── config.py                 # Konfigurasi terpusat, ambang batas BPBD, & logging
+│   ├── data/                     # Skrip loader & pembersih data (CCF posisional)
+│   ├── features/                 # Pembangkit fitur spatio-temporal lag
+│   ├── models/                   # Skrip training LightGBM, baseline, CV 5-fold, & TreeSHAP
+│   ├── database/                 # Skema ORM SQLAlchemy, koneksi SQLite, & inspeksi DB
+│   └── pipeline/                 # Engine streaming & TreeSHAP real-time
+├── web/                          # Antarmuka Dashboard Live
+│   ├── static/                   # Aset statis opsional
+│   ├── templates/                # File HTML dashboard
+│   └── app.py                    # Server FastAPI, WebSocket, & /health
+├── results/                      # Output riset (grafik, metrik JSON, model .txt)
+├── paper/                        # Draf naskah publikasi jurnal (format IMRAD standar SINTA)
+├── archive/                      # Arsip jejak proyek awal (AI4I 2020)
+├── catatan/                      # Dokumen spesifikasi kebutuhan (SRS) & roadmap
+├── tests/                        # Skrip pengujian otomatis (pytest)
+├── requirements.txt              # Daftar pustaka Python terverifikasi
+└── README.md                     # Ringkasan proyek standar industri
 ```
 
----
+### **Langkah 4: Desain Sistem (Arsitektur & Skema Database)**
+* **Alur Data Streaming**:
+  $$\text{Sensor Streamer} \longrightarrow \text{Lag Feature Engine} \longrightarrow \text{LightGBM Ingestion} \longrightarrow \text{SQLite} \longrightarrow \text{WebSocket} \longrightarrow \text{Live Dashboard}$$
+* **Desain Tabel Database Relasional (`telemetry.db`)**:
+  * `water_level_telemetry`: Waktu, $TMA_{Katulampa}$, $TMA_{Depok}$, $TMA_{Manggarai}$.
+  * `water_level_forecasts`: Waktu inferensi, Prediksi $t+1$, Prediksi $t+3$, Prediksi $t+6$, Status Siaga Terprediksi.
+  * `system_alert_logs`: Waktu kejadian, Level Bahaya, Deskripsi Pemicu (berdasarkan SHAP).
 
-### **HARI 1: Pondasi Data, Eksplorasi (EDA), & Desain Database**
+### **Langkah 5: Setup Awal & Sanitasi Lingkungan**
+* Konfigurasi `.gitignore` untuk mengecualikan virtual environment, file model biner, dan log database.
+* Pembaruan `requirements.txt` (memasukkan `lightgbm`, `shap`, `fastapi`, `uvicorn`, `websockets`, `sqlalchemy`).
+* Pembersihan berkas lama yang tidak lagi relevan.
 
-* **Tujuan**: Memperoleh dataset sensor industri, memahami distribusi serta pola anomali kegagalan mesin, dan merancang skema penyimpanan data yang efisien.
-* **Aktivitas**:
-  1. Mengunduh dataset **UCI AI4I 2020 Predictive Maintenance**.
-  2. Melakukan *Exploratory Data Analysis* (EDA): korelasi antar-fitur (misal hubungan torsi vs RPM, selisih suhu udara vs suhu proses).
-  3. Merancang skema tabel database untuk menampung aliran telemetri sensor dan tabel log peringatan anomali.
-* **Tools yang Dibutuhkan**: VS Code / Antigravity IDE, DB Browser for SQLite (opsional untuk intip DB).
-* **Library Python**: `pandas`, `numpy`, `matplotlib`, `seaborn`, `sqlalchemy`, `sqlite3`.
-* **Output Hari 1**: 
-  - Notebook/Script EDA yang menghasilkan ringkasan pola data.
-  - File skema database (`schema.py` / file `.db`) yang siap menerima data.
+### **Langkah 6: Pengumpulan Data Sekunder Riil & Eksplorasi (EDA)**
+* Mengambil data telemetri historis per jam dari pos Ciliwung (Dinas SDA DKI Jakarta / BPBD).
+* Penanganan *missing values* melalui interpolasi waktu linier/spline hidrologis.
+* Analisis *Cross-Correlation* untuk memvalidasi secara empiris kecepatan rambat air dari Katulampa ke Manggarai.
 
----
+### **Langkah 7: Implementasi Bertahap + Unit Test + Commit Rutin**
+* Pembangunan bertahap modul per modul:
+  1. Modul kalkulasi fitur lag (`src/features/lag_builder.py`).
+  2. Modul pelatihan model (`src/models/train_lightgbm.py`).
+  3. Modul koneksi database (`src/database/`).
+  4. Modul streaming WebSocket (`src/pipeline/` & `web/`).
+* Setiap penambahan fungsi diiringi pengujian unit (*unit test*) menggunakan `pytest` dan commit Git berstandar semantik (*Conventional Commits*).
 
-### **HARI 2: Pengembangan Model Machine Learning (Deteksi Anomali & Prediksi Kegagalan)**
+### **Langkah 8: Evaluasi & Validasi Model**
+* Pengujian runtun waktu bebas kebocoran data (*TimeSeriesSplit Walk-Forward Validation*).
+* Analisis residu error (apakah model cenderung *under-predict* pada kondisi puncak banjir).
+* Evaluasi explainability menggunakan *TreeSHAP summary plot* dan *force plot*.
 
-* **Tujuan**: Membangun model cerdas yang mampu membedakan pembacaan sensor normal dari anomali/gejala kerusakan mesin.
-* **Aktivitas**:
-  1. *Feature Engineering*: Menghitung fitur turunan penting seperti $\Delta T$ (*selisih suhu*), rasio daya mekanik ($Power = Torque \times Speed$), dan indikator keausan.
-  2. Melatih model:
-     - **Unsupervised Anomaly Detection**: *Isolation Forest* / *One-Class SVM* (untuk menemukan keanehan pola tanpa label).
-     - **Supervised Classification**: *Random Forest* / *XGBoost* (untuk mengklasifikasikan jenis kegagalan spesifik: *Heat Dissipation, Power Failure, Overstrain*).
-  3. Evaluasi performa model (*Precision, Recall, F1-Score, ROC-AUC*) terutama pada kelas minoritas (kondisi rusak).
-  4. Menyimpan (*serialize*) model terlatih menjadi file siap pakai (`.joblib` / `.pkl`).
-* **Tools yang Dibutuhkan**: Script Python / Model Registry lokal.
-* **Library Python**: `scikit-learn`, `xgboost`, `joblib`.
-* **Output Hari 2**:
-  - Model ML siap pakai (`anomaly_detector.joblib` & `failure_classifier.joblib`).
-  - Laporan metrik performa model.
+### **Langkah 9: Dokumentasi Proyek & Penulisan Naskah Ilmiah**
+* Dokumentasi repositori di [README.md](file:///d:/Project%20Desman/Project%20PSD/README.md) dengan panduan instalasi 1-perintah.
+* Penulisan draf lengkap naskah publikasi ilmiah berbahasa Indonesia dan Inggris (Abstrak, Pendahuluan, Metodologi, Hasil Pembahasan, Kesimpulan).
 
----
+### **Langkah 10: Deployment Prototipe & Simulasi Streaming Produksi**
+* Menjalankan server streaming FastAPI dan simulator telemetri.
+* Menampilkan dashboard web live (*zero-refresh*) yang menampilkan grafik air bergerak dan indikator siaga dinamis.
 
-### **HARI 3: Otomasi Data Pipeline & Streaming Engine**
-
-* **Tujuan**: Menghubungkan aliran data sensor tiruan (*streamer*) ke pipeline pembersihan, *feature extraction*, prediksi ML otomatis, dan penyimpanan database secara *background*.
-* **Aktivitas**:
-  1. Membuat **Sensor Streamer Simulator**: Script yang membaca baris dataset dan memancarkannya satu per satu dengan jeda waktu tertentu (misal tiap 1-2 detik) layaknya sensor nyata.
-  2. Membuat **Pipeline Consumer/Processor**:
-     - Menerima raw payload data sensor.
-     - Melakukan validasi tipe data dan penanganan *missing values*.
-     - Menghitung fitur turunan secara dinamis.
-     - Memanggil model ML untuk menyematkan skor anomali (`is_anomaly: True/False`, `risk_level: High/Med/Low`).
-     - Menyimpan record hasil olahan ke database secara otomatis (*automated ingestion*).
-* **Tools yang Dibutuhkan**: Terminal / Background worker.
-* **Library Python**: `pydantic` (validasi skema data), `sqlalchemy`, `asyncio`, `time`.
-* **Output Hari 3**:
-  - Pipeline otomatis yang berjalan mandiri: data sensor terkirim $\to$ diproses $\to$ dianalisis ML $\to$ tersimpan rapi di database secara kontinyu.
-
----
-
-### **HARI 4: Implementasi Dashboard BI dengan Metabase**
-
-* **Tujuan**: Menyediakan antarmuka visual pertama menggunakan platform Business Intelligence (Metabase) untuk memantau data yang mengalir ke database.
-* **Aktivitas**:
-  1. Menjalankan Metabase (menggunakan standalone JAR atau Docker ringan).
-  2. Mengkoneksikan Metabase ke database pipeline yang sudah dibuat di Hari 3.
-  3. Membangun panel visualisasi analitik di Metabase:
-     - *Card KPI*: Total Pembacaan Sensor, Jumlah Anomali Terdeteksi Hari Ini, Rata-rata Suhu Mesin.
-     - *Line Chart*: Fluktuasi Torsi vs Kecepatan Putar (RPM) terhadap waktu.
-     - *Pie/Bar Chart*: Distribusi jenis kegagalan mesin (*Heat Dissipation vs Power vs Tool Wear*).
-     - *Table View*: Log kejadian anomali terbaru (*Live Failure Logs*).
-  4. Mengatur konfigurasi *Auto-Refresh* untuk simulasi monitoring.
-* **Tools yang Dibutuhkan**: Metabase (JAR file / Docker).
-* **Output Hari 4**:
-  - Dashboard analitik operasional di Metabase yang siap digunakan untuk laporan manajemen atau analisis mendalam.
-
----
-
-### **HARI 5: Backend Web Dashboard Modern (FastAPI + WebSocket)**
-
-* **Tujuan**: Memulai migrasi ke dashboard modern dengan membangun API server yang mendukung *real-time push updates* (tanpa perlu reload halaman).
-* **Aktivitas**:
-  1. Membangun server backend menggunakan **FastAPI**.
-  2. Mengimplementasikan endpoint **WebSocket (`/ws/telemetry`)** yang mem-broadcast data sensor dan prediksi ML terbaru langsung ke client setiap kali data baru masuk.
-  3. Membuat endpoint REST API untuk mengambil data historis (misal: 100 titik terakhir untuk render grafik awal).
-  4. Mengintegrasikan pipeline streaming langsung ke antrean WebSocket broadcast.
-* **Tools yang Dibutuhkan**: FastAPI dev server, browser / Postman untuk testing WebSocket.
-* **Library Python**: `fastapi`, `uvicorn`, `websockets`.
-* **Output Hari 5**:
-  - Backend server real-time yang memancarkan data sensor dan status ML melalui koneksi WebSocket berlatensi rendah.
-
----
-
-### **HARI 6: Frontend Web Dashboard Modern (Interaktif & Real-Time)**
-
-* **Tujuan**: Membangun tampilan antarmuka web kustom yang modern, estetik, dan responsif dengan visualisasi dinamis tanpa refresh.
-* **Aktivitas**:
-  1. Merancang UI/UX bertema **Industrial Dark Mode / Sci-Fi Monitoring**:
-     - *Status Bar*: Indikator status mesin (HIJAU = Normal, KUNING = Warning, MERAH = Critical Anomaly).
-     - *Speedometer / Gauges*: Menampilkan RPM dan Suhu Proses secara visual.
-     - *Real-time Streaming Charts*: Grafik garis yang bergerak ke kiri secara dinamis saat data baru masuk.
-     - *Alert Feed*: Notifikasi pop-up seketika saat anomali terdeteksi model ML.
-  2. Menghubungkan frontend ke WebSocket backend yang dibangun di Hari 5.
-  3. Menyediakan kontrol tombol: *Start Stream*, *Pause Stream*, *Inject Anomaly* (untuk demo uji coba).
-* **Tools & Library**: HTML5, CSS modern (Glassmorphism & Flexbox/Grid), JavaScript murni, library grafik interaktif (`Chart.js` atau `Plotly.js`).
-* **Output Hari 6**:
-  - Aplikasi Web Dashboard Real-Time mandiri yang interaktif, mulus, dan memukau secara visual.
-
----
-
-### **HARI 7: Pengujian End-to-End, Evaluasi, & Dokumentasi Akhir**
-
-* **Tujuan**: Memastikan seluruh sistem dari streaming hingga kedua dashboard (Metabase & Web Dashboard) berjalan tanpa error, serta menyusun dokumentasi komprehensif.
-* **Aktivitas**:
-  1. *Stress Testing*: Menguji sistem jika aliran sensor dipercepat atau jika anomali berturut-turut terjadi.
-  2. Perbandingan Hasil: Mendokumentasikan kelebihan dashboard Metabase (untuk analitik historis/bisnis) vs Web Dashboard Modern (untuk monitoring *real-time/sub-detik*).
-  3. Menyusun file dokumentasi utama:
-     - `README.md`: Panduan instalasi, arsitektur sistem, dan cara menjalankan seluruh komponen dengan 1-2 perintah sederhana.
-     - Presentasi / Ringkasan Proyek: Ringkasan teknis dan bisnis untuk portofolio.
-* **Output Hari 7**:
-  - Proyek selesai 100% (*ready-to-demo*).
-  - Repositori proyek terstruktur rapi dan terdokumentasi penuh.
-
----
-
-## 3. Matriks Kebutuhan Tools & Library Lengkap
-
-| Kategori | Nama Tools / Library | Fungsi Utama |
-| :--- | :--- | :--- |
-| **Bahasa & Environment** | Python 3.10+ | Bahasa pemrograman utama seluruh pipeline & ML |
-| **Manipulasi & Analisis Data** | `pandas`, `numpy` | Pengolahan array, data cleaning, & transformasi |
-| **Machine Learning** | `scikit-learn`, `xgboost`, `joblib` | Model deteksi anomali, klasifikasi kerusakan, & serialisasi |
-| **Database & ORM** | SQLite / DuckDB, `sqlalchemy` | Penyimpanan data sensor dan log kejadian anomali |
-| **Backend & Streaming** | `fastapi`, `uvicorn`, `websockets`, `pydantic` | Server API real-time, validasi data, & WebSocket broadcasting |
-| **BI Dashboard (Fase 1)** | Metabase | Dashboard visualisasi data analitik & laporan bisnis |
-| **Web UI (Fase 2)** | HTML, CSS, JavaScript, `Chart.js` | Tampilan dashboard monitoring real-time kustom yang estetik |
-
----
+### **Langkah 11: Monitoring & Pemeliharaan Sistem**
+* Penambahan mekanisme *healthcheck* API, log pencatatan error (*exception handling*), dan validasi schema payload menggunakan Pydantic.

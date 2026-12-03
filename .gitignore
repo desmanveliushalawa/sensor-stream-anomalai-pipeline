@@ -1,19 +1,23 @@
 # Python
+.pytest_cache/
 __pycache__/
 *.py[cod]
 *$py.class
 venv/
+.venv/
 .env
 
-# Database & Model
+# Database & Legacy Model Binaries
 *.db
 *.sqlite3
 *.joblib
 *.pkl
 
-# OS
+# OS & Editor / Agent Workspace Config
 .DS_Store
 Thumbs.db
+.agent/
+.agents/
 
-# catatan
-catatan-belajar.md
+# Archived / Study Notes
+catatan/catatan-belajar.md
