@@ -19,5 +19,16 @@ Thumbs.db
 .agent/
 .agents/
 
+# LaTeX Build Temporary Files
+paper/*.aux
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.lof
+paper/*.log
+paper/*.lot
+paper/*.out
+paper/*.synctex.gz
+paper/*.toc
+
 # Archived / Study Notes
 catatan/catatan-belajar.md
