@@ -1,11 +1,12 @@
 """
-Skema Database SQLAlchemy untuk Sistem Telemetri Sensor & Deteksi Anomali.
-Terdapat dua tabel utama:
-1. SensorTelemetry: Menyimpan seluruh aliran data telemetri sensor dan hasil prediksi ML.
-2. AnomalyLog: Menyimpan kejadian peringatan ketika terdeteksi adanya anomali atau risiko kerusakan mesin.
+Skema Database SQLAlchemy ORM untuk Sistem Telemetri & Prediksi Pintu Air Manggarai.
+Memetakan tabel relasional:
+1. WaterLevelTelemetry: Menyimpan pembacaan sensor aktual 3 pos pantau Ciliwung.
+2. WaterLevelForecast: Menyimpan hasil peramalan multi-step (t+1, t+3, t+6 jam) dari LightGBM.
+3. SystemAlertLog: Menyimpan log riwayat peringatan dini bencana (Siaga 1 & 2).
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import (
     Column,
     Integer,
@@ -13,71 +14,80 @@ from sqlalchemy import (
     String,
     Boolean,
     DateTime,
-    ForeignKey,
     Text,
 )
-from sqlalchemy.orm import declarative_base, relationship
+from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
 
 
-class SensorTelemetry(Base):
-    __tablename__ = "sensor_telemetry"
+class WaterLevelTelemetry(Base):
+    """
+    Tabel untuk menyimpan rekaman sensor fisik aktual dari aliran Sungai Ciliwung.
+    """
+    __tablename__ = "water_level_telemetry"
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
-    udi = Column(Integer, nullable=True, index=True, doc="Nomor identitas unik perangkat (UDI)")
-    product_id = Column(String(50), nullable=True, index=True, doc="Product ID (misal M14860, L47181)")
-    product_type = Column(String(10), nullable=True, doc="Kualitas tipe produk (L, M, H)")
+    timestamp = Column(DateTime, nullable=False, unique=True, index=True, doc="Stempel waktu pencatatan sensor")
 
-    # Nilai Pembacaan Sensor Fisik
-    air_temperature = Column(Float, nullable=False, doc="Suhu udara sekitar mesin [Kelvin]")
-    process_temperature = Column(Float, nullable=False, doc="Suhu proses operasional mesin [Kelvin]")
-    rotational_speed = Column(Float, nullable=False, doc="Kecepatan putaran poros mesin [RPM]")
-    torque = Column(Float, nullable=False, doc="Torsi putaran mesin [Nm]")
-    tool_wear = Column(Float, nullable=False, doc="Akumulasi keausan mata pisau mesin [menit]")
+    # Ketinggian Air Aktual (dalam satuan sentimeter / cm)
+    katulampa_cm = Column(Float, nullable=False, doc="TMA Pos Katulampa Bogor [cm]")
+    depok_cm = Column(Float, nullable=False, doc="TMA Pos Pantau Depok [cm]")
+    manggarai_cm = Column(Float, nullable=False, doc="TMA Pintu Air Manggarai Jakarta Pusat [cm]")
 
-    # Fitur Turunan (Feature Engineering)
-    temp_difference = Column(Float, nullable=True, doc="Selisih suhu proses - suhu udara [K]")
-    mechanical_power = Column(Float, nullable=True, doc="Perhitungan estimasi daya mekanis (Torque x RPM)")
+    # Fitur Turunan Dinamis (Laju Perubahan Air: Delta H / Delta t)
+    manggarai_rate_of_rise = Column(Float, nullable=True, default=0.0, doc="Laju kenaikan air Manggarai [cm/jam]")
 
-    # Ground Truth / Label Historis (Opsional saat streaming live)
-    machine_failure = Column(Integer, default=0, doc="Status ground truth kerusakan (0=Normal, 1=Fail)")
-    twf = Column(Integer, default=0, doc="Tool Wear Failure (0/1)")
-    hdf = Column(Integer, default=0, doc="Heat Dissipation Failure (0/1)")
-    pwf = Column(Integer, default=0, doc="Power Failure (0/1)")
-    osf = Column(Integer, default=0, doc="Overstrain Failure (0/1)")
-    rnf = Column(Integer, default=0, doc="Random Failure (0/1)")
-
-    # Hasil Inferensi Machine Learning Real-Time
-    is_anomaly = Column(Boolean, default=False, index=True, doc="Deteksi anomali oleh model AI (True/False)")
-    anomaly_score = Column(Float, default=0.0, doc="Skor keanehan pola dari Isolation Forest")
-    predicted_failure = Column(String(50), default="NORMAL", doc="Prediksi jenis kerusakan spesifik")
-
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True, doc="Waktu pencatatan data")
-
-    # Relasi ke tabel log anomali
-    anomaly_logs = relationship("AnomalyLog", back_populates="telemetry", cascade="all, delete-orphan")
+    # Status Siaga Aktual di Manggarai (1=Bencana, 2=Kritis, 3=Waspada, 4=Normal)
+    actual_status = Column(Integer, nullable=False, default=4, doc="Status Siaga aktual (1 s/d 4)")
 
     def __repr__(self):
-        return f"<SensorTelemetry(id={self.id}, udi={self.udi}, is_anomaly={self.is_anomaly}, score={self.anomaly_score:.2f})>"
+        return f"<WaterLevelTelemetry(time={self.timestamp}, MGG={self.manggarai_cm}cm, Status={self.actual_status})>"
 
 
-class AnomalyLog(Base):
-    __tablename__ = "anomaly_logs"
+class WaterLevelForecast(Base):
+    """
+    Tabel untuk menyimpan hasil proyeksi peramalan masa depan (Multi-Step Horizon) dari LightGBM.
+    """
+    __tablename__ = "water_level_forecasts"
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
-    telemetry_id = Column(Integer, ForeignKey("sensor_telemetry.id", ondelete="CASCADE"), nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False, doc="Waktu saat inferensi model dijalankan")
     
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True, doc="Waktu anomali terjadi")
-    severity = Column(String(20), default="WARNING", doc="Tingkat keparahan: INFO, WARNING, CRITICAL")
-    failure_type = Column(String(50), default="UNKNOWN", doc="Tipe kegagalan terdeteksi (HDF, PWF, OSF, TWF, dsb.)")
-    anomaly_score = Column(Float, nullable=False, doc="Skor anomali saat kejadian")
+    # Waktu Target di Masa Depan yang Diproyeksikan (Target Timestamp)
+    forecast_for_time = Column(DateTime, nullable=False, index=True, doc="Stempel waktu yang diramalkan")
     
-    description = Column(Text, nullable=False, doc="Deskripsi kondisi abnormal")
-    recommended_action = Column(Text, nullable=True, doc="Rekomendasi tindakan mitigasi untuk operator")
+    # Horizon Peramalan (1 jam, 3 jam, atau 6 jam ke depan)
+    horizon_hours = Column(Integer, nullable=False, doc="Jarak horizon waktu [jam]: 1, 3, atau 6")
+    
+    # Nilai Ramalan Ketinggian Air (cm)
+    predicted_cm = Column(Float, nullable=False, doc="Hasil ramalan tinggi air Manggarai [cm]")
+    
+    # Level Siaga Hasil Prediksi (1=Bencana, 2=Kritis, 3=Waspada, 4=Normal)
+    predicted_status = Column(Integer, nullable=False, doc="Status siaga terprediksi (1 s/d 4)")
+    status_label = Column(String(30), nullable=False, doc="Label status (Normal, Waspada, Kritis, Bencana)")
 
-    # Relasi balik ke tabel telemetri
-    telemetry = relationship("SensorTelemetry", back_populates="anomaly_logs")
+    # Atribusi Explainable AI (SHAP): Stasiun mana yang paling memicu hasil prediksi ini
+    dominant_factor = Column(String(100), nullable=True, doc="Faktor hulu dominan pemicu kenaikan air (via SHAP)")
 
     def __repr__(self):
-        return f"<AnomalyLog(id={self.id}, severity='{self.severity}', type='{self.failure_type}')>"
+        return f"<WaterLevelForecast(horizon=+{self.horizon_hours}h, target={self.forecast_for_time}, pred={self.predicted_cm}cm)>"
+
+
+class SystemAlertLog(Base):
+    """
+    Tabel audit trail pencatatan alarm dan peringatan dini saat terdeteksi risiko bahaya banjir.
+    """
+    __tablename__ = "system_alert_logs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True, index=True)
+    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
+    
+    alert_level = Column(Integer, nullable=False, doc="Tingkat bahaya (1=Bencana/Siaga 1, 2=Kritis/Siaga 2)")
+    headline = Column(String(150), nullable=False, doc="Judul singkat peringatan dini")
+    detail_message = Column(Text, nullable=False, doc="Uraian detail dan rekomendasi mitigasi")
+    
+    is_acknowledged = Column(Boolean, default=False, nullable=False, doc="Status konfirmasi operator pintu air")
+
+    def __repr__(self):
+        return f"<SystemAlertLog(time={self.timestamp}, level=Siaga {self.alert_level}, headline='{self.headline}')>"

@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radar Peringatan Dini Banjir Pintu Air Manggarai (LightGBM Pipeline)</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkbg: '#080c14',
+                        cardbg: '#111827',
+                        accentblue: '#3b82f6',
+                        accentemerald: '#10b981',
+                        accentamber: '#f59e0b',
+                        accentred: '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.85; transform: scale(1.02); }
+        }
+        .glow-red { box-shadow: 0 0 25px rgba(239, 68, 68, 0.45); }
+        .glow-yellow { box-shadow: 0 0 25px rgba(245, 158, 11, 0.35); }
+        .glow-green { box-shadow: 0 0 25px rgba(16, 185, 129, 0.25); }
+    </style>
+</head>
+<body class="bg-darkbg text-slate-100 font-sans min-h-screen antialiased flex flex-col justify-between">
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-blue-600/20 text-blue-400 rounded-lg border border-blue-500/30">
+                    <i data-lucide="waves" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center space-x-2">
+                        <span>Pintu Air Manggarai: AI Early Warning System</span>
+                        <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30">LightGBM Real-Time</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Daerah Aliran Sungai (DAS) Ciliwung: Katulampa &rarr; Depok &rarr; Manggarai</p>
+                </div>
+            </div>
+
+            <!-- STREAM STATUS & CONTROLS -->
+            <div class="flex items-center space-x-3">
+                <div class="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700/60 text-xs">
+                    <span id="live-indicator" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                    <span id="live-status-text" class="text-emerald-400 font-medium">LIVE STREAMING</span>
+                </div>
+                <button id="btn-toggle-stream" onclick="toggleStream()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold transition flex items-center space-x-1.5">
+                    <i data-lucide="pause" id="toggle-icon" class="w-3.5 h-3.5"></i>
+                    <span id="toggle-text">Jeda</span>
+                </button>
+                <button onclick="manualStep()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold transition flex items-center space-x-1.5">
+                    <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+                    <span>+1 Jam</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN DASHBOARD CONTENT -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 w-full space-y-6 flex-1">
+
+        <!-- REAL-TIME RADAR & EXPLAINABLE AI BANNER -->
+        <div id="alert-banner" class="p-4 rounded-xl border border-blue-500/30 bg-blue-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-300">
+            <div class="flex items-start sm:items-center space-x-3">
+                <div id="banner-icon-box" class="p-2.5 rounded-lg bg-blue-600/20 text-blue-400">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span id="banner-title" class="font-bold text-white text-sm sm:text-base">Kondisi Aliran Terkendali</span>
+                        <span id="banner-timestamp" class="text-xs text-slate-400">Memuat data...</span>
+                    </div>
+                    <p id="banner-desc" class="text-xs sm:text-sm text-slate-300 mt-0.5">Faktor Pemicu Utama: Analisis SHAP mendeteksi debit hulu dan tengah normal.</p>
+                </div>
+            </div>
+            <div class="text-right flex sm:flex-col justify-between items-center sm:items-end">
+                <span class="text-xs text-slate-400 font-medium">Jarak Waktu Peringatan (*Lead Time*)</span>
+                <span class="text-sm font-bold text-blue-400">6 Jam Sebelum Puncak</span>
+            </div>
+        </div>
+
+        <!-- 3 STATIONS TELEMETRY CARDS -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            
+            <!-- Pos Katulampa (Hulu) -->
+            <div class="bg-cardbg rounded-xl border border-slate-800 p-5 shadow-lg relative overflow-hidden">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">1. Pos Hulu (Bogor)</span>
+                        <h2 class="text-lg font-bold text-white">Bendung Katulampa</h2>
+                    </div>
+                    <span class="p-1.5 bg-slate-800 text-blue-400 rounded-lg">
+                        <i data-lucide="mountain" class="w-4 h-4"></i>
+                    </span>
+                </div>
+                <div class="mt-4 flex items-baseline space-x-2">
+                    <span id="val-katulampa" class="text-3xl sm:text-4xl font-extrabold text-blue-400">--</span>
+                    <span class="text-sm text-slate-400 font-medium">cm</span>
+                </div>
+                <div class="mt-3 text-xs text-slate-400 flex justify-between">
+                    <span>Elevasi: ~350m dpl</span>
+                    <span>Waktu Rambat: <b class="text-slate-300">6-8 Jam ke MGG</b></span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-1.5 mt-3 overflow-hidden">
+                    <div id="bar-katulampa" class="bg-blue-500 h-1.5 rounded-full transition-all duration-500" style="width: 25%"></div>
+                </div>
+            </div>
+
+            <!-- Pos Depok (Tengah) -->
+            <div class="bg-cardbg rounded-xl border border-slate-800 p-5 shadow-lg relative overflow-hidden">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">2. Pos Tengah (Depok)</span>
+                        <h2 class="text-lg font-bold text-white">Jembatan Panus</h2>
+                    </div>
+                    <span class="p-1.5 bg-slate-800 text-amber-400 rounded-lg">
+                        <i data-lucide="activity" class="w-4 h-4"></i>
+                    </span>
+                </div>
+                <div class="mt-4 flex items-baseline space-x-2">
+                    <span id="val-depok" class="text-3xl sm:text-4xl font-extrabold text-amber-400">--</span>
+                    <span class="text-sm text-slate-400 font-medium">cm</span>
+                </div>
+                <div class="mt-3 text-xs text-slate-400 flex justify-between">
+                    <span>Elevasi: ~80m dpl</span>
+                    <span>Waktu Rambat: <b class="text-slate-300">4 Jam ke MGG</b></span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-1.5 mt-3 overflow-hidden">
+                    <div id="bar-depok" class="bg-amber-500 h-1.5 rounded-full transition-all duration-500" style="width: 35%"></div>
+                </div>
+            </div>
+
+            <!-- Pintu Air Manggarai (Hilir) -->
+            <div id="card-manggarai" class="bg-cardbg rounded-xl border border-slate-800 p-5 shadow-lg relative overflow-hidden transition-all duration-300">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">3. Pos Hilir (Jakarta Pusat)</span>
+                        <h2 class="text-lg font-bold text-white">Pintu Air Manggarai</h2>
+                    </div>
+                    <span id="badge-status" class="px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                        Siaga 4 (Normal)
+                    </span>
+                </div>
+                <div class="mt-4 flex items-baseline space-x-2">
+                    <span id="val-manggarai" class="text-3xl sm:text-4xl font-black text-white">--</span>
+                    <span class="text-sm text-slate-400 font-medium">cm</span>
+                    <span id="val-rate-of-rise" class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 ml-auto">
+                        +0.0 cm/jam
+                    </span>
+                </div>
+                <div class="mt-3 text-xs text-slate-400 flex justify-between">
+                    <span>Ambang Siaga 1: 950 cm</span>
+                    <span>Pengendali: <b class="text-slate-300">Kanal Banjir Barat</b></span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-1.5 mt-3 overflow-hidden">
+                    <div id="bar-manggarai" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style="width: 50%"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- MULTI-STEP AI FORECASTING CARDS (t+1, t+3, t+6) -->
+        <div>
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-2">
+                    <i data-lucide="cpu" class="w-4 h-4 text-blue-400"></i>
+                    <span>Hasil Proyeksi Machine Learning (LightGBM Multi-Step)</span>
+                </h3>
+                <span class="text-xs text-slate-500">RMSE Model &le; 6.82 cm | R&sup2; &ge; 0.90</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                
+                <div class="bg-slate-900/90 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs text-slate-400 font-medium">Horizon <b class="text-blue-400">+1 Jam</b></div>
+                        <div class="text-xs text-slate-500" id="time-t1">Pukul --:--</div>
+                        <div class="text-2xl font-bold text-white mt-1"><span id="val-pred-t1">--</span> <span class="text-xs font-normal text-slate-400">cm</span></div>
+                    </div>
+                    <span class="p-2 bg-blue-500/10 text-blue-400 rounded-lg border border-blue-500/20">
+                        <i data-lucide="clock-1" class="w-5 h-5"></i>
+                    </span>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs text-slate-400 font-medium">Horizon <b class="text-amber-400">+3 Jam</b></div>
+                        <div class="text-xs text-slate-500" id="time-t3">Pukul --:--</div>
+                        <div class="text-2xl font-bold text-white mt-1"><span id="val-pred-t3">--</span> <span class="text-xs font-normal text-slate-400">cm</span></div>
+                    </div>
+                    <span class="p-2 bg-amber-500/10 text-amber-400 rounded-lg border border-amber-500/20">
+                        <i data-lucide="clock-3" class="w-5 h-5"></i>
+                    </span>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between ring-1 ring-blue-500/30">
+                    <div>
+                        <div class="text-xs text-blue-400 font-bold uppercase tracking-wider">Radar Kunci <b class="text-red-400">+6 Jam</b></div>
+                        <div class="text-xs text-slate-500" id="time-t6">Pukul --:--</div>
+                        <div class="text-2xl font-black text-white mt-1"><span id="val-pred-t6">--</span> <span class="text-xs font-normal text-slate-400">cm</span></div>
+                    </div>
+                    <span id="badge-pred-t6" class="px-2 py-1 rounded text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                        Siaga 4
+                    </span>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- MAIN LIVE MOVING CHART -->
+        <div class="bg-cardbg rounded-xl border border-slate-800 p-5 shadow-lg">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
+                <div>
+                    <h3 class="text-base font-bold text-white">Pemantauan Kontinu & Garis Proyeksi Masa Depan</h3>
+                    <p class="text-xs text-slate-400">Grafik interaktif *zero-refresh*: Aktual Manggarai vs Titik Proyeksi LightGBM</p>
+                </div>
+                <div class="flex items-center space-x-3 text-xs text-slate-400">
+                    <span class="flex items-center space-x-1.5"><span class="w-3 h-0.5 bg-white"></span><span>Aktual</span></span>
+                    <span class="flex items-center space-x-1.5"><span class="w-3 h-0.5 bg-blue-400"></span><span>t+1</span></span>
+                    <span class="flex items-center space-x-1.5"><span class="w-3 h-0.5 bg-amber-400"></span><span>t+3</span></span>
+                    <span class="flex items-center space-x-1.5"><span class="w-3 h-0.5 bg-red-400"></span><span>t+6</span></span>
+                </div>
+            </div>
+            <div class="relative h-72 sm:h-80 w-full">
+                <canvas id="liveChart"></canvas>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-800 bg-slate-900/60 py-3 text-center text-xs text-slate-500">
+        <p>Proyek Sains Data: Automasi Pipeline Streaming Telemetri & Peramalan Multi-Step Pintu Air Manggarai &bull; Model: LightGBM GBDT</p>
+    </footer>
+
+    <!-- JAVASCRIPT WEBSOCKET & CHART LOGIC -->
+    <script>
+        lucide.createIcons();
+
+        // 1. Inisialisasi Chart.js
+        const ctx = document.getElementById('liveChart').getContext('2d');
+        const maxPoints = 25;
+
+        const liveChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: 'Aktual Manggarai (cm)',
+                        data: [],
+                        borderColor: '#ffffff',
+                        backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                        borderWidth: 2.2,
+                        tension: 0.25,
+                        fill: false,
+                        pointRadius: 2.5
+                    },
+                    {
+                        label: 'Proyeksi t+1 Jam',
+                        data: [],
+                        borderColor: '#3b82f6',
+                        borderDash: [4, 4],
+                        borderWidth: 1.8,
+                        tension: 0.2,
+                        pointRadius: 2
+                    },
+                    {
+                        label: 'Proyeksi t+3 Jam',
+                        data: [],
+                        borderColor: '#f59e0b',
+                        borderDash: [5, 5],
+                        borderWidth: 1.8,
+                        tension: 0.2,
+                        pointRadius: 2
+                    },
+                    {
+                        label: 'Proyeksi t+6 Jam',
+                        data: [],
+                        borderColor: '#ef4444',
+                        borderDash: [6, 4],
+                        borderWidth: 2.2,
+                        tension: 0.2,
+                        pointRadius: 3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 400 },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                        ticks: { color: '#94a3b8', font: { size: 10 } }
+                    },
+                    y: {
+                        min: 550,
+                        max: 1050,
+                        grid: { color: 'rgba(255, 255, 255, 0.07)' },
+                        ticks: { color: '#94a3b8', font: { size: 10 } }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 2. WebSocket Connection
+        let ws;
+        let isStreaming = true;
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                document.getElementById('live-indicator').className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping';
+                document.getElementById('live-status-text').innerText = 'LIVE STREAMING';
+                document.getElementById('live-status-text').className = 'text-emerald-400 font-medium';
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                updateUI(data);
+            };
+
+            ws.onclose = () => {
+                document.getElementById('live-indicator').className = 'w-2.5 h-2.5 rounded-full bg-red-500';
+                document.getElementById('live-status-text').innerText = 'TERPUTUS (RECONNECTING...)';
+                document.getElementById('live-status-text').className = 'text-red-400 font-medium';
+                setTimeout(connectWebSocket, 2000);
+            };
+        }
+
+        // 3. Update DOM Elements
+        function updateUI(payload) {
+            const t = payload.telemetry;
+            const f = payload.forecasts;
+            const exp = payload.explainability;
+
+            // Update Card Values
+            document.getElementById('val-katulampa').innerText = t.katulampa_cm.toFixed(1);
+            document.getElementById('val-depok').innerText = t.depok_cm.toFixed(1);
+            document.getElementById('val-manggarai').innerText = t.manggarai_cm.toFixed(1);
+
+            // Progress bar
+            document.getElementById('bar-katulampa').style.width = Math.min(100, (t.katulampa_cm / 250) * 100) + '%';
+            document.getElementById('bar-depok').style.width = Math.min(100, (t.depok_cm / 400) * 100) + '%';
+            document.getElementById('bar-manggarai').style.width = Math.min(100, ((t.manggarai_cm - 550) / 450) * 100) + '%';
+
+            // Rate of Rise
+            const rorEl = document.getElementById('val-rate-of-rise');
+            rorEl.innerText = (t.rate_of_rise >= 0 ? '+' : '') + t.rate_of_rise.toFixed(1) + ' cm/jam';
+            rorEl.className = t.rate_of_rise > 10 ? 'text-xs font-semibold px-2 py-0.5 rounded bg-red-950 text-red-400 ml-auto' : 'text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 ml-auto';
+
+            // Status Badge Manggarai
+            const badge = document.getElementById('badge-status');
+            const cardMgg = document.getElementById('card-manggarai');
+            badge.innerText = t.status_label;
+            
+            if (t.status_code === 1) {
+                badge.className = 'px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide bg-red-600/30 text-red-400 border border-red-500/50';
+                cardMgg.className = 'bg-cardbg rounded-xl border border-red-500/80 p-5 shadow-lg relative overflow-hidden glow-red animate-pulse';
+            } else if (t.status_code === 2) {
+                badge.className = 'px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide bg-amber-600/30 text-amber-400 border border-amber-500/50';
+                cardMgg.className = 'bg-cardbg rounded-xl border border-amber-500/80 p-5 shadow-lg relative overflow-hidden glow-yellow';
+            } else {
+                badge.className = 'px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+                cardMgg.className = 'bg-cardbg rounded-xl border border-slate-800 p-5 shadow-lg relative overflow-hidden';
+            }
+
+            // Forecasts
+            document.getElementById('val-pred-t1').innerText = f.t1.predicted_cm.toFixed(1);
+            document.getElementById('time-t1').innerText = 'Pukul ' + f.t1.target_time;
+
+            document.getElementById('val-pred-t3').innerText = f.t3.predicted_cm.toFixed(1);
+            document.getElementById('time-t3').innerText = 'Pukul ' + f.t3.target_time;
+
+            document.getElementById('val-pred-t6').innerText = f.t6.predicted_cm.toFixed(1);
+            document.getElementById('time-t6').innerText = 'Pukul ' + f.t6.target_time;
+
+            const badgeT6 = document.getElementById('badge-pred-t6');
+            badgeT6.innerText = f.t6.status_label;
+            badgeT6.className = f.t6.status_code <= 2 ? 'px-2 py-1 rounded text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse' : 'px-2 py-1 rounded text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+
+            // Top Banner & XAI
+            document.getElementById('banner-timestamp').innerText = payload.display_time;
+            document.getElementById('banner-desc').innerText = 'Atribusi Real-Time (' + exp.dominant_factor + ')';
+
+            const banner = document.getElementById('alert-banner');
+            const iconBox = document.getElementById('banner-icon-box');
+            if (f.t6.status_code <= 2) {
+                banner.className = 'p-4 rounded-xl border border-red-500/50 bg-red-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 glow-red';
+                iconBox.className = 'p-2.5 rounded-lg bg-red-600/30 text-red-400';
+                document.getElementById('banner-title').innerText = 'PERINGATAN DINI: Potensi Banjir Terdeteksi!';
+            } else {
+                banner.className = 'p-4 rounded-xl border border-blue-500/30 bg-blue-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+                iconBox.className = 'p-2.5 rounded-lg bg-blue-600/20 text-blue-400';
+                document.getElementById('banner-title').innerText = 'Kondisi Aliran Terkendali';
+            }
+
+            // Update Chart.js
+            const timeLabel = payload.timestamp.split(' ')[1].substring(0, 5);
+            liveChart.data.labels.push(timeLabel);
+            liveChart.data.datasets[0].data.push(t.manggarai_cm);
+            liveChart.data.datasets[1].data.push(f.t1.predicted_cm);
+            liveChart.data.datasets[2].data.push(f.t3.predicted_cm);
+            liveChart.data.datasets[3].data.push(f.t6.predicted_cm);
+
+            if (liveChart.data.labels.length > maxPoints) {
+                liveChart.data.labels.shift();
+                liveChart.data.datasets.forEach(ds => ds.data.shift());
+            }
+
+            liveChart.update();
+        }
+
+        function toggleStream() {
+            fetch('/api/stream/toggle', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    isStreaming = data.is_streaming;
+                    document.getElementById('toggle-text').innerText = isStreaming ? 'Jeda' : 'Lanjut';
+                });
+        }
+
+        function manualStep() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send('step');
+            }
+        }
+
+        window.onload = () => {
+            connectWebSocket();
+        };
+    </script>
+</body>
+</html>
+
