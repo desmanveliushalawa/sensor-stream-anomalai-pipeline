@@ -1,0 +1,36 @@
+{
+  "project_title": "Pengembangan Pipeline Event-Driven Streaming untuk Akuisisi, Pemrosesan, Penyimpanan, Monitoring, dan Deteksi Dini Lonjakan Volatilitas Data Transaksi Kripto Real-Time",
+  "composition": {
+    "data_engineering_pct": 85,
+    "machine_learning_pct": 15
+  },
+  "versions": {
+    "schema_version": "1.0.0",
+    "feature_version": "de_vol_v1.0.0",
+    "model_version": "lgbm_vol_spike_5m_v1.0.0"
+  },
+  "datasets": {
+    "binance_rest_source": "https://data-api.binance.vision/api/v3/klines",
+    "binance_ws_source": "wss://data-stream.binance.vision/stream?streams=btcusdt@aggTrade/ethusdt@aggTrade/solusdt@aggTrade",
+    "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+    "history_days": 180,
+    "aligned_bars_per_symbol": 259200,
+    "completeness_pct": 100.0
+  },
+  "ml_protocol": {
+    "target": "1(RVAR_{t,5} > Q_0.95^train)",
+    "split": "60% Train / 20% Val / 20% Test chronological",
+    "purge_gap_minutes": 5,
+    "primary_metric": "PR-AUC"
+  },
+  "artifacts": {
+    "data_audit": "results/data_audit_summary.json",
+    "ml_evaluation": "results/ml_evaluation_summary.json",
+    "de_benchmark": "results/de_benchmark_results.json",
+    "model_file": "results/models/lgbm_vol_spike_5m.txt",
+    "figures": [
+      "results/figures/fig01_ml_volatility_spike_eval.png",
+      "results/figures/fig02_de_benchmark_throughput_latency.png"
+    ]
+  }
+}

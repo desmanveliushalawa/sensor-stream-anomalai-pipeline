@@ -1,0 +1,59 @@
+{
+  "title": "Crypto Streaming Data Platform Observability",
+  "uid": "crypto-de-obs",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Events Processed (Total)",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(crypto_events_processed_total)", "refId": "A"}]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Throughput (events/sec)",
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(rate(crypto_events_processed_total[30s]))", "refId": "A"}]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "DLQ Events Total",
+      "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(crypto_dlq_events_total) or vector(0)", "refId": "A"}]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Late Events (>5s Watermark)",
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+      "targets": [{"expr": "sum(crypto_late_events_total) or vector(0)", "refId": "A"}]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Consumer Lag & Reconnects",
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 7},
+      "targets": [
+        {"expr": "max(crypto_consumer_lag_events)", "legendFormat": "Consumer Lag", "refId": "A"},
+        {"expr": "sum(crypto_ws_reconnects_total)", "legendFormat": "WS Reconnects", "refId": "B"}
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "End-to-End & DB Write Latency (p50 / p95 / p99 ms)",
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 7},
+      "targets": [
+        {"expr": "histogram_quantile(0.50, sum(rate(crypto_e2e_latency_ms_bucket[1m])) by (le))", "legendFormat": "E2E p50 (ms)", "refId": "A"},
+        {"expr": "histogram_quantile(0.95, sum(rate(crypto_e2e_latency_ms_bucket[1m])) by (le))", "legendFormat": "E2E p95 (ms)", "refId": "B"},
+        {"expr": "histogram_quantile(0.99, sum(rate(crypto_e2e_latency_ms_bucket[1m])) by (le))", "legendFormat": "E2E p99 (ms)", "refId": "C"},
+        {"expr": "histogram_quantile(0.95, sum(rate(crypto_db_write_latency_ms_bucket[1m])) by (le))", "legendFormat": "DB p95 (ms)", "refId": "D"}
+      ]
+    }
+  ]
+}

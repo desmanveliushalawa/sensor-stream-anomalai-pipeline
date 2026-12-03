@@ -21,6 +21,8 @@ Thumbs.db
 
 # LaTeX Build Temporary Files
 paper/*.aux
+paper/*.bbl
+paper/*.blg
 paper/*.fdb_latexmk
 paper/*.fls
 paper/*.lof
@@ -32,3 +34,7 @@ paper/*.toc
 
 # Archived / Study Notes
 catatan/catatan-belajar.md
+
+# Large Historical Market Parquet (reproduced via `make download-data`)
+data/raw/*.parquet
+data/processed/crypto_1m_aligned.parquet

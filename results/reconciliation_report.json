@@ -1,0 +1,33 @@
+{
+  "window_start_utc": "2026-12-03T19:00:00+00:00",
+  "window_end_utc": "2026-12-03T21:00:00+00:00",
+  "symbols": {
+    "BTCUSDT": {
+      "expected_bars": 120,
+      "streamed_before_backfill": 0,
+      "missing_bars_detected": 120,
+      "backfilled_bars": 120,
+      "pre_backfill_completeness_pct": 0.0,
+      "mean_abs_vol_diff": 0.0,
+      "mean_abs_close_diff": 0.0
+    },
+    "ETHUSDT": {
+      "expected_bars": 120,
+      "streamed_before_backfill": 0,
+      "missing_bars_detected": 120,
+      "backfilled_bars": 120,
+      "pre_backfill_completeness_pct": 0.0,
+      "mean_abs_vol_diff": 0.0,
+      "mean_abs_close_diff": 0.0
+    },
+    "SOLUSDT": {
+      "expected_bars": 120,
+      "streamed_before_backfill": 0,
+      "missing_bars_detected": 120,
+      "backfilled_bars": 120,
+      "pre_backfill_completeness_pct": 0.0,
+      "mean_abs_vol_diff": 0.0,
+      "mean_abs_close_diff": 0.0
+    }
+  }
+}

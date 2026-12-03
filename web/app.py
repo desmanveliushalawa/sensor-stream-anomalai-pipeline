@@ -1,195 +1,162 @@
 """
-Backend Web Server FastAPI & WebSocket Streaming Server.
-Menyediakan antarmuka dashboard monitoring live, endpoint REST API & /health,
-serta kanal WebSocket real-time dengan manajemen lifespan modern.
+Layanan API FastAPI & WebSocket (/ws) untuk Dashboard Monitoring Transaksi Kripto.
+Membaca serving store PostgreSQL / SQLite dan menyiarkan bar, metrik VWAP,
+Taker Buy-Sell Imbalance, aturan alarm, serta skor probabilitas ML 5-menit.
 """
 
 import asyncio
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+import json
 from pathlib import Path
-from typing import List
+from typing import Any
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
-from sqlalchemy import text
-from starlette.requests import Request
+from sqlalchemy import desc
 
-from src.config import STREAM_INTERVAL_SECONDS, get_logger
-from src.database.connection import SessionLocal
-from src.database.models import WaterLevelTelemetry
-from src.pipeline.streamer import streamer
-
-logger = get_logger(__name__)
-
-BASE_DIR = Path(__file__).resolve().parent
-TEMPLATES_DIR = BASE_DIR / "templates"
-STATIC_DIR = BASE_DIR / "static"
-
-
-class ConnectionManager:
-    """Mengelola koneksi klien WebSocket aktif dan membersihkan koneksi terputus."""
-
-    def __init__(self):
-        self.active_connections: List[WebSocket] = []
-
-    async def connect(self, websocket: WebSocket):
-        await websocket.accept()
-        self.active_connections.append(websocket)
-
-    def disconnect(self, websocket: WebSocket):
-        if websocket in self.active_connections:
-            self.active_connections.remove(websocket)
-
-    async def broadcast(self, data: dict):
-        stale_connections: List[WebSocket] = []
-        for connection in list(self.active_connections):
-            try:
-                await connection.send_json(data)
-            except Exception as exc:
-                logger.warning("Koneksi WebSocket terputus saat broadcast, membersihkan: %s", exc)
-                stale_connections.append(connection)
-        for conn in stale_connections:
-            self.disconnect(conn)
-
-
-manager = ConnectionManager()
-is_streaming = True
-
-
-async def background_streaming_task():
-    """Tugas latar belakang untuk memancarkan data berkala secara tangguh."""
-    while True:
-        try:
-            if is_streaming and len(manager.active_connections) > 0:
-                payload = streamer.step()
-                await manager.broadcast(payload)
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            logger.exception("Error pada background streaming loop: %s", exc)
-        await asyncio.sleep(STREAM_INTERVAL_SECONDS)
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """Mengelola lifecycle startup & shutdown background task streaming secara bersih."""
-    task = asyncio.create_task(background_streaming_task())
-    logger.info("Background streaming task aktif (interval %.1f detik).", STREAM_INTERVAL_SECONDS)
-    try:
-        yield
-    finally:
-        task.cancel()
-        try:
-            await task
-        except asyncio.CancelledError:
-            logger.info("Background streaming task dihentikan dengan bersih.")
-
-
-app = FastAPI(
-    title="Sistem Peringatan Dini Pintu Air Manggarai (DAS Ciliwung)",
-    description="Automasi Pipeline Streaming & Peramalan Multi-Step Muka Air Menggunakan LightGBM",
-    version="1.1.0",
-    lifespan=lifespan,
+from src.database.connection import SessionLocal, engine
+from src.database.models import (
+    Base,
+    DataQualityResult,
+    LateEvent,
+    MinuteBar,
+    PipelineIncident,
+    StreamMetric,
 )
 
-if STATIC_DIR.exists():
-    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    yield
 
 
-@app.get("/", response_class=HTMLResponse)
-async def get_dashboard(request: Request):
-    """Menyajikan halaman visualisasi utama (Industrial Dark Mode Dashboard)."""
-    return templates.TemplateResponse(request=request, name="index.html")
+app = FastAPI(title="Real-Time Crypto Streaming Data Platform", version="1.0.0", lifespan=lifespan)
+WEB_DIR = Path(__file__).resolve().parent
+TEMPLATES_DIR = WEB_DIR / "templates"
+STATIC_DIR = WEB_DIR / "static"
+STATIC_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
-@app.get("/health")
-async def healthcheck():
-    """Memeriksa kesehatan layanan WebSocket, kesiapan model LightGBM, dan koneksi SQLite."""
-    db_ok = False
+def fetch_latest_snapshot(symbol: str = "BTCUSDT", limit: int = 30) -> dict[str, Any]:
+    """Mengambil ringkasan bar terbaru, metrik analitik, dan status kualitas dari PostgreSQL."""
     db = SessionLocal()
     try:
-        db.execute(text("SELECT 1"))
-        db_ok = True
-    except Exception as exc:
-        logger.error("Healthcheck DB gagal: %s", exc)
-    finally:
-        db.close()
-
-    models_loaded = all(
-        m is not None for m in (streamer.model_t1, streamer.model_t3, streamer.model_t6)
-    )
-    status = "healthy" if (db_ok and models_loaded) else "degraded"
-    return {
-        "status": status,
-        "database_connected": db_ok,
-        "models_loaded": models_loaded,
-        "active_ws_clients": len(manager.active_connections),
-        "is_streaming": is_streaming,
-    }
-
-
-@app.get("/api/latest")
-async def get_latest_data():
-    """Mengambil 1 payload telemetri dan prediksi terbaru."""
-    return streamer.step()
-
-
-@app.get("/api/history")
-async def get_history_telemetry(limit: int = 40):
-    """Mengambil rekaman historis dari database SQLite untuk inisialisasi grafik awal."""
-    db = SessionLocal()
-    try:
-        records = (
-            db.query(WaterLevelTelemetry)
-            .order_by(WaterLevelTelemetry.timestamp.desc())
+        bars = (
+            db.query(MinuteBar)
+            .filter(MinuteBar.symbol == symbol)
+            .order_by(desc(MinuteBar.window_start))
             .limit(limit)
             .all()
         )
-        return [
-            {
-                "timestamp": r.timestamp.strftime("%H:%M"),
-                "katulampa_cm": r.katulampa_cm,
-                "depok_cm": r.depok_cm,
-                "manggarai_cm": r.manggarai_cm,
-                "status": r.actual_status,
-            }
-            for r in reversed(records)
-        ]
+        metrics = (
+            db.query(StreamMetric)
+            .filter(StreamMetric.symbol == symbol)
+            .order_by(desc(StreamMetric.window_start))
+            .limit(limit)
+            .all()
+        )
+        dq = db.query(DataQualityResult).order_by(desc(DataQualityResult.id)).first()
+        incidents = db.query(PipelineIncident).order_by(desc(PipelineIncident.id)).limit(8).all()
+        late_count = db.query(LateEvent).count()
+
+        bars_rev = list(reversed(bars))
+        metrics_map = {m.window_start: m for m in metrics}
+        latest_bar = bars[0] if bars else None
+        latest_m = metrics[0] if metrics else None
+
+        history = []
+        for b in bars_rev:
+            m = metrics_map.get(b.window_start)
+            history.append({
+                "window_start": b.window_start.isoformat(),
+                "open": round(b.open, 2),
+                "high": round(b.high, 2),
+                "low": round(b.low, 2),
+                "close": round(b.close, 2),
+                "vwap": round(b.vwap, 2),
+                "volume": round(b.volume, 4),
+                "trade_count": b.trade_count,
+                "imbalance": round(b.imbalance, 4),
+                "realized_var_1m": b.realized_var_1m,
+                "prob_vol_spike_5m": round(m.prob_vol_spike_5m, 4) if (m and m.prob_vol_spike_5m is not None) else None,
+            })
+
+        return {
+            "symbol": symbol,
+            "server_time_utc": datetime.now(timezone.utc).isoformat(),
+            "latest": {
+                "close": round(latest_bar.close, 2) if latest_bar else None,
+                "vwap": round(latest_bar.vwap, 2) if latest_bar else None,
+                "volume": round(latest_bar.volume, 4) if latest_bar else None,
+                "trade_count": latest_bar.trade_count if latest_bar else 0,
+                "imbalance": round(latest_bar.imbalance, 4) if latest_bar else 0.0,
+                "realized_var_1m": latest_bar.realized_var_1m if latest_bar else 0.0,
+                "rule_volume_spike": latest_m.rule_volume_spike if latest_m else False,
+                "rule_flow_extreme": latest_m.rule_flow_extreme if latest_m else False,
+                "prob_vol_spike_5m": round(latest_m.prob_vol_spike_5m, 4) if (latest_m and latest_m.prob_vol_spike_5m is not None) else None,
+                "pred_vol_spike_5m": latest_m.pred_vol_spike_5m if latest_m else False,
+                "e2e_latency_ms": round(latest_m.e2e_latency_ms, 2) if (latest_m and latest_m.e2e_latency_ms is not None) else None,
+            },
+            "quality": {
+                "completeness_pct": dq.completeness_pct if dq else None,
+                "duplicate_rate_pct": dq.duplicate_rate_pct if dq else None,
+                "late_events_total": late_count,
+                "passed_sla": dq.passed_sla if dq else None,
+            },
+            "incidents": [
+                {
+                    "time": inc.occurred_at_utc.isoformat() if inc.occurred_at_utc else "",
+                    "severity": inc.severity,
+                    "component": inc.component,
+                    "symbol": inc.symbol,
+                    "message": inc.message,
+                }
+                for inc in incidents
+            ],
+            "history": history,
+        }
     finally:
         db.close()
 
 
-@app.post("/api/stream/toggle")
-async def toggle_streaming():
-    """Mengaktifkan atau menjeda streaming otomatis."""
-    global is_streaming
-    is_streaming = not is_streaming
-    return {"status": "success", "is_streaming": is_streaming}
+@app.get("/", response_class=HTMLResponse)
+def index_page():
+    html_file = TEMPLATES_DIR / "index.html"
+    if not html_file.exists():
+        return HTMLResponse("<h1>Crypto Streaming Platform API Ready</h1>")
+    return HTMLResponse(html_file.read_text(encoding="utf-8"))
 
 
-@app.post("/api/stream/step")
-async def step_stream_manual():
-    """Memicu 1 langkah simulasi telemetri secara manual."""
-    payload = streamer.step()
-    await manager.broadcast(payload)
-    return payload
+@app.get("/health")
+def health_check():
+    db = SessionLocal()
+    try:
+        cnt = db.query(MinuteBar).count()
+        return {"status": "healthy", "database_connected": True, "minute_bars_count": cnt}
+    finally:
+        db.close()
+
+
+@app.get("/api/snapshot")
+def get_snapshot(symbol: str = "BTCUSDT", limit: int = 30):
+    return JSONResponse(fetch_latest_snapshot(symbol=symbol.upper(), limit=limit))
 
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
-    """Kanal WebSocket untuk penyiaran data real-time sub-detik."""
-    await manager.connect(websocket)
+    await websocket.accept()
+    current_symbol = "BTCUSDT"
     try:
-        initial_payload = streamer.step()
-        await websocket.send_json(initial_payload)
-
         while True:
-            data = await websocket.receive_text()
-            if data == "step":
-                payload = streamer.step()
-                await manager.broadcast(payload)
+            await websocket.send_json(fetch_latest_snapshot(symbol=current_symbol, limit=30))
+            try:
+                msg = await asyncio.wait_for(websocket.receive_text(), timeout=2.0)
+                if msg.strip().upper() in ("BTCUSDT", "ETHUSDT", "SOLUSDT"):
+                    current_symbol = msg.strip().upper()
+            except asyncio.TimeoutError:
+                pass
     except WebSocketDisconnect:
-        manager.disconnect(websocket)
+        pass

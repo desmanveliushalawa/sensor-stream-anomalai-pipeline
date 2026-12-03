@@ -1,3 +1,1 @@
-"""
-Paket database relasional (SQLAlchemy ORM & manajemen koneksi SQLite).
-"""
+"""Package basis data PostgreSQL/SQLite dengan dukungan upsert idempoten."""

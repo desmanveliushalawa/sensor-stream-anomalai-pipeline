@@ -1,94 +1,65 @@
-"""
-Konfigurasi Terpusat & Utilitas Bersama untuk Pipeline Banjir DAS Ciliwung.
-Menyatukan jalur berkas, ambang batas resmi BPBD DKI, logging standar, dan parameter model.
-"""
+"""Konfigurasi Terpusat Platform Streaming Kripto & Deteksi Volatilitas."""
 
-import logging
 import os
 from pathlib import Path
-import numpy as np
 
-# 1. Direktori & Jalur Berkas
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
-RAW_DATA_FILE = DATA_DIR / "raw" / "ciliwung_water_levels_raw.csv"
-PROCESSED_DATA_FILE = DATA_DIR / "processed" / "ciliwung_clean.csv"
-
+RAW_DIR = DATA_DIR / "raw"
+PROCESSED_DIR = DATA_DIR / "processed"
 RESULTS_DIR = ROOT_DIR / "results"
-MODEL_DIR = RESULTS_DIR / "models"
-FIGURE_DIR = RESULTS_DIR / "figures"
-METRICS_FILE = RESULTS_DIR / "metrics_summary.json"
-BASELINE_METRICS_FILE = RESULTS_DIR / "baseline_comparison.json"
-TUNING_METRICS_FILE = RESULTS_DIR / "tuning_summary.json"
+MODELS_DIR = RESULTS_DIR / "models"
+FIGURES_DIR = RESULTS_DIR / "figures"
 
-DEFAULT_DB_PATH = ROOT_DIR / "telemetry.db"
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DEFAULT_DB_PATH.as_posix()}")
+FEATURE_VERSION = os.getenv("FEATURE_VERSION", "de_vol_v1.0.0")
+MODEL_VERSION = os.getenv("MODEL_VERSION", "lgbm_vol_spike_5m_v1.0.0")
+SCHEMA_VERSION = "1.0.0"
 
-# 2. Ambang Batas Resmi Status Siaga Pintu Air Manggarai (BPBD DKI Jakarta)
-SIAGA_3_THRESHOLD_CM = 750.0  # Waspada: 750 - <850 cm
-SIAGA_2_THRESHOLD_CM = 850.0  # Kritis:  850 - <950 cm
-SIAGA_1_THRESHOLD_CM = 950.0  # Bencana: >= 950 cm
+SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
+PRIMARY_SYMBOL = "BTCUSDT"
+HISTORY_DAYS = int(os.getenv("HISTORY_DAYS", "180"))
 
-STATUS_LABELS = {
-    1: "Siaga 1 (Bencana)",
-    2: "Siaga 2 (Kritis)",
-    3: "Siaga 3 (Waspada)",
-    4: "Siaga 4 (Normal)",
-}
+# Parameter 1 Komponen ML (Future Volatility Spike 5 menit)
+VOL_HORIZON_MINUTES = 5
+PURGE_GAP_MINUTES = 5
+TRAIN_RATIO = 0.60
+VAL_RATIO = 0.20
+TEST_RATIO = 0.20
+SPIKE_QUANTILE = 0.95
+EPSILON = 1e-12
 
-# 3. Parameter Pelatihan & Streaming
-TRAIN_SPLIT_RATIO = 0.80
-VAL_SPLIT_RATIO = 0.15  # Validasi kronologis untuk early stopping sebelum pengujian final
-TEST_SPLIT_RATIO = 0.20
-HORIZONS = {"t+1": 1, "t+3": 3, "t+6": 6}
+# Endpoints Publik Binance Market-Data-Only (Tanpa API Key)
+BINANCE_REST_BASE = os.getenv("BINANCE_REST_BASE", "https://data-api.binance.vision")
+BINANCE_WS_STREAM = os.getenv(
+    "BINANCE_WS_STREAM",
+    "wss://data-stream.binance.vision/stream?streams=btcusdt@aggTrade/ethusdt@aggTrade/solusdt@aggTrade",
+)
 
-LGB_PARAMS = {
-    "objective": "regression",
-    "metric": "rmse",
-    "boosting_type": "gbdt",
-    "learning_rate": 0.03,
-    "num_leaves": 31,
-    "max_depth": 6,
-    "subsample": 0.85,
-    "subsample_freq": 1,
-    "colsample_bytree": 0.85,
-    "random_state": 42,
-    "verbose": -1,
-    "n_jobs": 1,
-}
+# Redpanda / Kafka Broker Config (6 partisi per topik untuk paralelisme 1-3 consumer)
+KAFKA_BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:19092")
+TOPIC_PARTITIONS = 6
+TOPIC_TRADES_RAW = "crypto.trades.raw.v1"
+TOPIC_TRADES_DLQ = "crypto.trades.dlq.v1"
+TOPIC_BARS_1M = "crypto.bars.1m.v1"
+TOPIC_METRICS_1M = "crypto.metrics.1m.v1"
+TOPIC_ALERTS = "crypto.alerts.v1"
 
-STREAM_INTERVAL_SECONDS = float(os.getenv("STREAM_INTERVAL_SECONDS", "2.0"))
+# PostgreSQL (Serving) & MinIO (Bronze Data Lake)
+DEFAULT_SQLITE_URL = f"sqlite:///{(ROOT_DIR / 'crypto_dev.db').as_posix()}"
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    "postgresql+psycopg2://crypto_user:crypto_pass@127.0.0.1:5433/crypto_stream",
+)
+MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT", "127.0.0.1:19000")
+MINIO_ACCESS_KEY = os.getenv("MINIO_ACCESS_KEY", "minioadmin")
+MINIO_SECRET_KEY = os.getenv("MINIO_SECRET_KEY", "minioadmin123")
+MINIO_BUCKET = os.getenv("MINIO_BUCKET", "crypto-lake")
+MINIO_SECURE = os.getenv("MINIO_SECURE", "false").lower() == "true"
 
-
-def get_logger(name: str) -> logging.Logger:
-    """Mengembalikan logger Python terstandar dengan format seragam."""
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-    )
-    return logging.getLogger(name)
-
-
-def get_alert_status(cm: float) -> tuple[int, str]:
-    """Memetakan 1 nilai TMA Manggarai (cm) ke kode dan label status siaga BPBD."""
-    if cm >= SIAGA_1_THRESHOLD_CM:
-        code = 1
-    elif cm >= SIAGA_2_THRESHOLD_CM:
-        code = 2
-    elif cm >= SIAGA_3_THRESHOLD_CM:
-        code = 3
-    else:
-        code = 4
-    return code, STATUS_LABELS[code]
-
-
-def map_alert_status_array(cm_series) -> np.ndarray:
-    """Memetakan array/Series TMA Manggarai (cm) ke kode status siaga BPBD (1 s/d 4)."""
-    cm = np.asarray(cm_series)
-    conditions = [
-        cm >= SIAGA_1_THRESHOLD_CM,
-        (cm >= SIAGA_2_THRESHOLD_CM) & (cm < SIAGA_1_THRESHOLD_CM),
-        (cm >= SIAGA_3_THRESHOLD_CM) & (cm < SIAGA_2_THRESHOLD_CM),
-        cm < SIAGA_3_THRESHOLD_CM,
-    ]
-    return np.select(conditions, [1, 2, 3, 4], default=4)
+# Watermark & Pipeline Mode
+PIPELINE_MODE = os.getenv("PIPELINE_MODE", "replay").lower()
+REPLAY_SPEED = float(os.getenv("REPLAY_SPEED", "10.0"))
+WINDOW_GRACE_SECONDS = int(os.getenv("WINDOW_GRACE_SECONDS", "5"))
+HEARTBEAT_TIMEOUT_SECONDS = int(os.getenv("HEARTBEAT_TIMEOUT_SECONDS", "30"))
+MINIO_FLUSH_BATCH_SIZE = int(os.getenv("MINIO_FLUSH_BATCH_SIZE", "500"))
+MINIO_FLUSH_INTERVAL_SEC = float(os.getenv("MINIO_FLUSH_INTERVAL_SEC", "10.0"))

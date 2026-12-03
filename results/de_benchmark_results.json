@@ -1,0 +1,184 @@
+{
+  "scenarios_ad": [
+    {
+      "scenario": "A_1Cons_1x",
+      "consumers": 1,
+      "replay_speed": 1.0,
+      "published_valid": 240,
+      "db_raw_count": 240,
+      "db_bar_count": 60,
+      "dlq_count": 0,
+      "duplicates_suppressed": 0,
+      "completeness_pct": 100.0,
+      "duplicate_rate_pct": 0.0,
+      "wall_duration_sec": 22.916,
+      "throughput_eps": 10.47,
+      "e2e_latency": {
+        "mean_ms": 489.18,
+        "p50_ms": 365.5,
+        "p95_ms": 1024.2,
+        "p99_ms": 1444.06,
+        "max_ms": 9271.0
+      },
+      "db_latency": {
+        "mean_ms": 20.03,
+        "p50_ms": 19.944,
+        "p95_ms": 26.788,
+        "p99_ms": 30.087,
+        "max_ms": 30.949
+      },
+      "per_worker_received": [
+        240
+      ]
+    },
+    {
+      "scenario": "B_1Cons_10x",
+      "consumers": 1,
+      "replay_speed": 10.0,
+      "published_valid": 1200,
+      "db_raw_count": 1200,
+      "db_bar_count": 300,
+      "dlq_count": 0,
+      "duplicates_suppressed": 0,
+      "completeness_pct": 100.0,
+      "duplicate_rate_pct": 0.0,
+      "wall_duration_sec": 16.988,
+      "throughput_eps": 70.64,
+      "e2e_latency": {
+        "mean_ms": 487.788,
+        "p50_ms": 469.0,
+        "p95_ms": 720.0,
+        "p99_ms": 760.11,
+        "max_ms": 8919.0
+      },
+      "db_latency": {
+        "mean_ms": 197.669,
+        "p50_ms": 238.987,
+        "p95_ms": 261.358,
+        "p99_ms": 268.331,
+        "max_ms": 270.074
+      },
+      "per_worker_received": [
+        1200
+      ]
+    },
+    {
+      "scenario": "C_2Cons_10x",
+      "consumers": 2,
+      "replay_speed": 10.0,
+      "published_valid": 1800,
+      "db_raw_count": 1800,
+      "db_bar_count": 450,
+      "dlq_count": 0,
+      "duplicates_suppressed": 0,
+      "completeness_pct": 100.0,
+      "duplicate_rate_pct": 0.0,
+      "wall_duration_sec": 22.133,
+      "throughput_eps": 81.33,
+      "e2e_latency": {
+        "mean_ms": 561.068,
+        "p50_ms": 543.0,
+        "p95_ms": 931.0,
+        "p99_ms": 1102.55,
+        "max_ms": 9112.0
+      },
+      "db_latency": {
+        "mean_ms": 153.845,
+        "p50_ms": 127.87,
+        "p95_ms": 320.185,
+        "p99_ms": 340.582,
+        "max_ms": 342.982
+      },
+      "per_worker_received": [
+        600,
+        1200
+      ]
+    },
+    {
+      "scenario": "D_3Cons_50x",
+      "consumers": 3,
+      "replay_speed": 50.0,
+      "published_valid": 3600,
+      "db_raw_count": 3600,
+      "db_bar_count": 900,
+      "dlq_count": 6,
+      "duplicates_suppressed": 0,
+      "completeness_pct": 100.0,
+      "duplicate_rate_pct": 0.0,
+      "wall_duration_sec": 20.955,
+      "throughput_eps": 171.8,
+      "e2e_latency": {
+        "mean_ms": 3324.107,
+        "p50_ms": 2808.5,
+        "p95_ms": 7275.0,
+        "p99_ms": 7686.0,
+        "max_ms": 16512.0
+      },
+      "db_latency": {
+        "mean_ms": 332.631,
+        "p50_ms": 289.716,
+        "p95_ms": 629.545,
+        "p99_ms": 742.556,
+        "max_ms": 753.457
+      },
+      "per_worker_received": [
+        1700,
+        0,
+        1900
+      ]
+    }
+  ],
+  "scenario_e_restart": {
+    "scenario": "E_Restart_Recovery",
+    "published_valid": 1200,
+    "phase1_received": 500,
+    "phase2_received": 700,
+    "db_unique_rows": 1200,
+    "duplicates_suppressed": 0,
+    "completeness_pct": 100.0,
+    "recovery_duration_sec": 7.369
+  },
+  "scenario_f_db_outage": {
+    "scenario": "F_DB_Outage_Recovery",
+    "outage_injected_sec": 12,
+    "published_valid": 900,
+    "db_unique_rows": 900,
+    "db_retry_count": 4,
+    "dlq_routed_during_outage": 0,
+    "completeness_pct": 100.0,
+    "total_recovery_sec": 21.08
+  },
+  "batch_reconciliation_sample": {
+    "window_start_utc": "2026-12-03T19:00:00+00:00",
+    "window_end_utc": "2026-12-03T21:00:00+00:00",
+    "symbols": {
+      "BTCUSDT": {
+        "expected_bars": 120,
+        "streamed_before_backfill": 0,
+        "missing_bars_detected": 120,
+        "backfilled_bars": 120,
+        "pre_backfill_completeness_pct": 0.0,
+        "mean_abs_vol_diff": 0.0,
+        "mean_abs_close_diff": 0.0
+      },
+      "ETHUSDT": {
+        "expected_bars": 120,
+        "streamed_before_backfill": 0,
+        "missing_bars_detected": 120,
+        "backfilled_bars": 120,
+        "pre_backfill_completeness_pct": 0.0,
+        "mean_abs_vol_diff": 0.0,
+        "mean_abs_close_diff": 0.0
+      },
+      "SOLUSDT": {
+        "expected_bars": 120,
+        "streamed_before_backfill": 0,
+        "missing_bars_detected": 120,
+        "backfilled_bars": 120,
+        "pre_backfill_completeness_pct": 0.0,
+        "mean_abs_vol_diff": 0.0,
+        "mean_abs_close_diff": 0.0
+      }
+    }
+  }
+}

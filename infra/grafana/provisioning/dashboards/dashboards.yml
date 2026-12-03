@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: "Crypto Pipeline Observability"
+    orgId: 1
+    folder: "Data Engineering"
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 15
+    options:
+      path: /var/lib/grafana/dashboards

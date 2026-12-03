@@ -1,0 +1,124 @@
+{
+  "feature_version": "de_vol_v1.0.0",
+  "model_version": "lgbm_vol_spike_5m_v1.0.0",
+  "purge_gap_minutes": 5,
+  "train_q95_rvar_threshold": 4.9646184327321836e-06,
+  "split_counts": {
+    "train": 155499,
+    "val": 51833,
+    "test": 51824
+  },
+  "positive_rates": {
+    "train": 0.05,
+    "val": 0.0293,
+    "test": 0.1355
+  },
+  "best_lgbm_config": {
+    "learning_rate": 0.03,
+    "num_leaves": 15,
+    "max_depth": 4,
+    "min_child_samples": 60,
+    "best_iteration": 321
+  },
+  "best_logreg_c": 1.0,
+  "test_metrics": {
+    "Persistence_Rule": {
+      "n_samples": 51824,
+      "positive_rate": 0.1355,
+      "cutoff": 0.3659,
+      "pr_auc": 0.5403,
+      "roc_auc": 0.8458,
+      "f1": 0.5318,
+      "precision": 0.5264,
+      "pod_recall": 0.5374,
+      "far": 0.4736,
+      "csi": 0.3622,
+      "brier_score": 0.0897,
+      "tp": 3773,
+      "fp": 3395,
+      "fn": 3248,
+      "tn": 41408
+    },
+    "Logistic_Regression_L2": {
+      "n_samples": 51824,
+      "positive_rate": 0.1355,
+      "cutoff": 0.1738,
+      "pr_auc": 0.6428,
+      "roc_auc": 0.8805,
+      "f1": 0.5953,
+      "precision": 0.5929,
+      "pod_recall": 0.5978,
+      "far": 0.4071,
+      "csi": 0.4238,
+      "brier_score": 0.0772,
+      "tp": 4197,
+      "fp": 2882,
+      "fn": 2824,
+      "tn": 41921
+    },
+    "LightGBM_Classifier": {
+      "n_samples": 51824,
+      "positive_rate": 0.1355,
+      "cutoff": 0.2065,
+      "pr_auc": 0.6409,
+      "roc_auc": 0.8859,
+      "f1": 0.5894,
+      "precision": 0.5483,
+      "pod_recall": 0.6371,
+      "far": 0.4517,
+      "csi": 0.4178,
+      "brier_score": 0.0763,
+      "tp": 4473,
+      "fp": 3685,
+      "fn": 2548,
+      "tn": 41118
+    }
+  },
+  "random_label_sanity_check": {
+    "val_pr_auc": 0.028,
+    "val_roc_auc": 0.467,
+    "val_positive_rate": 0.0293
+  },
+  "top10_gain_features": [
+    {
+      "feature": "rvar_roll_mean_30m",
+      "gain": 199553.39
+    },
+    {
+      "feature": "trade_count",
+      "gain": 53666.47
+    },
+    {
+      "feature": "rvar_roll_mean_15m",
+      "gain": 39740.41
+    },
+    {
+      "feature": "hour_cos",
+      "gain": 11888.53
+    },
+    {
+      "feature": "hour_sin",
+      "gain": 10918.47
+    },
+    {
+      "feature": "rvar_roll_max_5m",
+      "gain": 4600.81
+    },
+    {
+      "feature": "rvar_roll_mean_5m",
+      "gain": 2758.73
+    },
+    {
+      "feature": "parkinson_var_1m",
+      "gain": 2541.18
+    },
+    {
+      "feature": "log_volume",
+      "gain": 2208.78
+    },
+    {
+      "feature": "sol_rvar_lag1",
+      "gain": 1776.03
+    }
+  ]
+}

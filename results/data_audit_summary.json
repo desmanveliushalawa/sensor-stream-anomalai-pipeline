@@ -1,0 +1,45 @@
+{
+  "history_days": 180,
+  "symbols": {
+    "BTCUSDT": {
+      "symbol": "BTCUSDT",
+      "observed_rows": 259200,
+      "expected_rows": 259200,
+      "missing_minutes": 0,
+      "completeness_pct": 100.0,
+      "duplicate_rows": 0,
+      "negative_volume_rows": 0,
+      "nonpositive_price_rows": 0,
+      "ohlc_inconsistency_rows": 0,
+      "taker_gt_volume_rows": 0,
+      "non_monotonic_rows": 0
+    },
+    "ETHUSDT": {
+      "symbol": "ETHUSDT",
+      "observed_rows": 259200,
+      "expected_rows": 259200,
+      "missing_minutes": 0,
+      "completeness_pct": 100.0,
+      "duplicate_rows": 0,
+      "negative_volume_rows": 0,
+      "nonpositive_price_rows": 0,
+      "ohlc_inconsistency_rows": 0,
+      "taker_gt_volume_rows": 0,
+      "non_monotonic_rows": 0
+    },
+    "SOLUSDT": {
+      "symbol": "SOLUSDT",
+      "observed_rows": 259200,
+      "expected_rows": 259200,
+      "missing_minutes": 0,
+      "completeness_pct": 100.0,
+      "duplicate_rows": 0,
+      "negative_volume_rows": 0,
+      "nonpositive_price_rows": 0,
+      "ohlc_inconsistency_rows": 0,
+      "taker_gt_volume_rows": 0,
+      "non_monotonic_rows": 0
+    }
+  },
+  "cross_asset_rows": 259200
+}

@@ -1,0 +1,3 @@
+CREATE DATABASE airflow;
+GRANT ALL PRIVILEGES ON DATABASE airflow TO crypto_user;
+GRANT ALL PRIVILEGES ON DATABASE crypto_stream TO crypto_user;
