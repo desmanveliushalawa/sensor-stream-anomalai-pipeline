@@ -1,458 +1,1200 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Radar Peringatan Dini Banjir Pintu Air Manggarai (LightGBM Pipeline)</title>
-    <!-- Tailwind CSS via CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        darkbg: '#080c14',
-                        cardbg: '#111827',
-                        accentblue: '#3b82f6',
-                        accentemerald: '#10b981',
-                        accentamber: '#f59e0b',
-                        accentred: '#ef4444'
-                    }
-                }
+    <meta name="color-scheme" content="light dark">
+    <title>Pemantauan Tinggi Muka Air Pintu Air Manggarai | DAS Ciliwung</title>
+    <style>
+        :root {
+            --bg: #f6f5f0;
+            --surface: #ffffff;
+            --surface-muted: #eeece4;
+            --ink: #151921;
+            --ink-secondary: #4e5663;
+            --border: #dad6cb;
+            --border-strong: #bdb8aa;
+            --accent: #0f5c9e;
+            --accent-hover: #0b487d;
+            --accent-soft: #e7f0f8;
+            --ok: #15623a;
+            --ok-soft: #e6f4ec;
+            --warn: #9a4d09;
+            --warn-soft: #fcf0e1;
+            --danger: #b42318;
+            --danger-soft: #fdeceb;
+            --shadow-card: 0 1px 2px rgba(21, 25, 33, 0.04), 0 8px 24px rgba(21, 25, 33, 0.05);
+            --radius: 10px;
+            --ease: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+            --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        html[data-theme="dark"] {
+            --bg: #0f141a;
+            --surface: #161d26;
+            --surface-muted: #1e2733;
+            --ink: #eef2f6;
+            --ink-secondary: #a2adb9;
+            --border: #283342;
+            --border-strong: #39485c;
+            --accent: #58a6ff;
+            --accent-hover: #79b8ff;
+            --accent-soft: rgba(88, 166, 255, 0.14);
+            --ok: #4ade80;
+            --ok-soft: rgba(74, 222, 128, 0.12);
+            --warn: #fbbf24;
+            --warn-soft: rgba(251, 191, 36, 0.14);
+            --danger: #f87171;
+            --danger-soft: rgba(248, 113, 113, 0.15);
+            --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 28px rgba(0, 0, 0, 0.32);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg);
+            color: var(--ink);
+            font-family: var(--font-sans);
+            font-size: 15px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            transition: background-color var(--ease), color var(--ease);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .tabular {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Header */
+        .topbar {
+            background-color: var(--surface);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+
+        .topbar-inner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px 20px;
+            padding-top: 14px;
+            padding-bottom: 14px;
+        }
+
+        .brand {
+            min-width: 240px;
+        }
+
+        .brand-kicker {
+            margin: 0 0 2px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--accent);
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: var(--ink);
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .conn-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 11px;
+            border-radius: 7px;
+            border: 1px solid var(--border);
+            background-color: var(--surface-muted);
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--ink-secondary);
+        }
+
+        .conn-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--ink-secondary);
+            flex-shrink: 0;
+        }
+
+        .conn-status[data-state="open"] {
+            color: var(--ok);
+            background-color: var(--ok-soft);
+            border-color: transparent;
+        }
+
+        .conn-status[data-state="open"] .conn-dot {
+            background-color: var(--ok);
+        }
+
+        .conn-status[data-state="error"] {
+            color: var(--danger);
+            background-color: var(--danger-soft);
+            border-color: transparent;
+        }
+
+        .conn-status[data-state="error"] .conn-dot {
+            background-color: var(--danger);
+        }
+
+        button.btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 38px;
+            padding: 0 14px;
+            border-radius: 7px;
+            border: 1px solid var(--border-strong);
+            background-color: var(--surface);
+            color: var(--ink);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color var(--ease), border-color var(--ease), transform var(--ease);
+        }
+
+        button.btn:hover:not(:disabled) {
+            background-color: var(--surface-muted);
+        }
+
+        button.btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        button.btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        button.btn-primary {
+            background-color: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+
+        html[data-theme="dark"] button.btn-primary {
+            color: #0b1118;
+        }
+
+        button.btn-primary:hover:not(:disabled) {
+            background-color: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        button:focus-visible,
+        a:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* Main layout */
+        main.workspace {
+            flex: 1;
+            padding-top: 24px;
+            padding-bottom: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .status-strip {
+            display: none;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background-color: var(--surface-muted);
+            font-size: 13px;
+            color: var(--ink-secondary);
+        }
+
+        .status-strip[data-visible="true"] {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .status-strip[data-kind="error"] {
+            border-color: var(--danger);
+            background-color: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        /* Asymmetric operational hero: 7:5 split */
+        .hero-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .panel {
+            background-color: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px 22px;
+        }
+
+        .panel-elevated {
+            box-shadow: var(--shadow-card);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .panel-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .eyebrow {
+            margin: 0 0 3px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--ink-secondary);
+        }
+
+        .panel-title {
+            margin: 0;
+            font-size: 19px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 12.5px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            background-color: var(--ok-soft);
+            color: var(--ok);
+        }
+
+        .status-pill[data-level="warn"] {
+            background-color: var(--warn-soft);
+            color: var(--warn);
+        }
+
+        .status-pill[data-level="danger"] {
+            background-color: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .hero-reading {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px 20px;
+            padding: 12px 0 14px;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .reading-main {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .reading-value {
+            font-size: clamp(34px, 4.5vw, 46px);
+            font-weight: 700;
+            line-height: 1.05;
+            letter-spacing: -0.02em;
+            color: var(--ink);
+        }
+
+        .reading-unit {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--ink-secondary);
+        }
+
+        .reading-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            font-size: 13px;
+            color: var(--ink-secondary);
+        }
+
+        .reading-meta strong {
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        .gauge-track {
+            width: 100%;
+            height: 7px;
+            border-radius: 999px;
+            background-color: var(--surface-muted);
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .gauge-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background-color: var(--ok);
+            transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color var(--ease);
+        }
+
+        .gauge-fill[data-level="warn"] {
+            background-color: var(--warn);
+        }
+
+        .gauge-fill[data-level="danger"] {
+            background-color: var(--danger);
+        }
+
+        .gauge-scale {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11.5px;
+            color: var(--ink-secondary);
+            margin-top: 6px;
+        }
+
+        /* XAI callout inside hero */
+        .xai-box {
+            padding: 12px 14px;
+            border-radius: 8px;
+            border-left: 3px solid var(--accent);
+            background-color: var(--surface-muted);
+            transition: border-color var(--ease), background-color var(--ease);
+        }
+
+        .xai-box[data-level="warn"] {
+            border-left-color: var(--warn);
+            background-color: var(--warn-soft);
+        }
+
+        .xai-box[data-level="danger"] {
+            border-left-color: var(--danger);
+            background-color: var(--danger-soft);
+        }
+
+        .xai-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px 12px;
+            margin-bottom: 4px;
+        }
+
+        .xai-title {
+            margin: 0;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .xai-time {
+            font-size: 12px;
+            color: var(--ink-secondary);
+        }
+
+        .xai-desc {
+            margin: 0;
+            font-size: 13.5px;
+            color: var(--ink-secondary);
+        }
+
+        /* Right stack: upstream telemetry + multi-step forecast list */
+        .side-column {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .station-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .station-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 4px 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .station-row:last-child {
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+
+        .station-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .station-sub {
+            font-size: 12px;
+            color: var(--ink-secondary);
+        }
+
+        .station-val {
+            text-align: right;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--ink);
+            align-self: center;
+        }
+
+        .station-val small {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--ink-secondary);
+        }
+
+        .forecast-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 13.5px;
+        }
+
+        .forecast-table th {
+            text-align: left;
+            font-size: 11.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--ink-secondary);
+            padding: 0 0 8px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .forecast-table td {
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        .forecast-table tr:last-child td {
+            border-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .forecast-table .col-right {
+            text-align: right;
+        }
+
+        .horizon-tag {
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .horizon-key {
+            color: var(--accent);
+        }
+
+        /* Chart section */
+        .chart-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .chart-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px 20px;
+        }
+
+        .legend-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            font-size: 12.5px;
+            color: var(--ink-secondary);
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-swatch {
+            width: 16px;
+            height: 2.5px;
+            border-radius: 2px;
+        }
+
+        .chart-frame {
+            position: relative;
+            width: 100%;
+            height: 320px;
+        }
+
+        .chart-empty {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+            font-size: 13.5px;
+            color: var(--ink-secondary);
+            background-color: var(--surface);
+        }
+
+        .chart-empty[hidden] {
+            display: none;
+        }
+
+        /* Footer */
+        .foot {
+            border-top: 1px solid var(--border);
+            background-color: var(--surface);
+            padding: 14px 0;
+            font-size: 12.5px;
+            color: var(--ink-secondary);
+        }
+
+        .foot-inner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px 16px;
+        }
+
+        @media (max-width: 900px) {
+            .hero-grid {
+                grid-template-columns: 1fr;
             }
         }
-    </script>
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        @keyframes pulse-slow {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.85; transform: scale(1.02); }
+
+        @media (max-width: 560px) {
+            .container {
+                padding: 0 14px;
+            }
+            .panel {
+                padding: 16px;
+            }
+            .chart-frame {
+                height: 250px;
+            }
         }
-        .glow-red { box-shadow: 0 0 25px rgba(239, 68, 68, 0.45); }
-        .glow-yellow { box-shadow: 0 0 25px rgba(245, 158, 11, 0.35); }
-        .glow-green { box-shadow: 0 0 25px rgba(16, 185, 129, 0.25); }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition: none !important;
+                animation: none !important;
+            }
+        }
     </style>
 </head>
-<body class="bg-darkbg text-slate-100 font-sans min-h-screen antialiased flex flex-col justify-between">
-
-    <!-- TOP NAVIGATION BAR -->
-    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="p-2 bg-blue-600/20 text-blue-400 rounded-lg border border-blue-500/30">
-                    <i data-lucide="waves" class="w-6 h-6"></i>
-                </div>
-                <div>
-                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center space-x-2">
-                        <span>Pintu Air Manggarai: AI Early Warning System</span>
-                        <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30">LightGBM Real-Time</span>
-                    </h1>
-                    <p class="text-xs text-slate-400">Daerah Aliran Sungai (DAS) Ciliwung: Katulampa &rarr; Depok &rarr; Manggarai</p>
-                </div>
+<body>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <div class="brand">
+                <p class="brand-kicker">DAS Ciliwung | Sistem Peringatan Dini</p>
+                <h1 class="brand-title">Pintu Air Manggarai</h1>
             </div>
 
-            <!-- STREAM STATUS & CONTROLS -->
-            <div class="flex items-center space-x-3">
-                <div class="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700/60 text-xs">
-                    <span id="live-indicator" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
-                    <span id="live-status-text" class="text-emerald-400 font-medium">LIVE STREAMING</span>
+            <div class="controls" role="toolbar" aria-label="Kontrol aliran telemetri">
+                <div id="conn-status" class="conn-status" data-state="connecting" aria-live="polite">
+                    <span class="conn-dot" aria-hidden="true"></span>
+                    <span id="live-status-text">Menghubungkan...</span>
                 </div>
-                <button id="btn-toggle-stream" onclick="toggleStream()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold transition flex items-center space-x-1.5">
-                    <i data-lucide="pause" id="toggle-icon" class="w-3.5 h-3.5"></i>
+                <button type="button" id="btn-toggle-stream" class="btn btn-primary" onclick="toggleStream()" aria-pressed="true">
                     <span id="toggle-text">Jeda</span>
                 </button>
-                <button onclick="manualStep()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold transition flex items-center space-x-1.5">
-                    <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
-                    <span>+1 Jam</span>
+                <button type="button" id="btn-step" class="btn" onclick="manualStep()">
+                    +1 Jam
+                </button>
+                <button type="button" id="btn-theme" class="btn" onclick="toggleTheme()" aria-label="Ganti tema tampilan">
+                    Mode Gelap
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- MAIN DASHBOARD CONTENT -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 w-full space-y-6 flex-1">
+    <main class="container workspace">
+        <div id="system-banner" class="status-strip" role="status" aria-live="polite" data-visible="true" data-kind="info">
+            <span id="system-banner-text">Memuat riwayat telemetri dan memeriksa kesiapan model LightGBM...</span>
+            <span id="health-meta" class="tabular"></span>
+        </div>
 
-        <!-- REAL-TIME RADAR & EXPLAINABLE AI BANNER -->
-        <div id="alert-banner" class="p-4 rounded-xl border border-blue-500/30 bg-blue-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-300">
-            <div class="flex items-start sm:items-center space-x-3">
-                <div id="banner-icon-box" class="p-2.5 rounded-lg bg-blue-600/20 text-blue-400">
-                    <i data-lucide="shield-check" class="w-6 h-6"></i>
-                </div>
+        <div class="hero-grid">
+            <!-- Fokus Operasional Utama: Pintu Air Manggarai + Peringatan Dini TreeSHAP -->
+            <section class="panel panel-elevated" aria-labelledby="title-manggarai">
                 <div>
-                    <div class="flex items-center space-x-2">
-                        <span id="banner-title" class="font-bold text-white text-sm sm:text-base">Kondisi Aliran Terkendali</span>
-                        <span id="banner-timestamp" class="text-xs text-slate-400">Memuat data...</span>
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">Pos Hilir | Pengendali Kanal Banjir Barat</p>
+                            <h2 id="title-manggarai" class="panel-title">Elevasi Aktual &amp; Risiko +6 Jam</h2>
+                        </div>
+                        <span id="badge-status" class="status-pill" data-level="ok">Menunggu Data</span>
                     </div>
-                    <p id="banner-desc" class="text-xs sm:text-sm text-slate-300 mt-0.5">Faktor Pemicu Utama: Analisis SHAP mendeteksi debit hulu dan tengah normal.</p>
+
+                    <div class="hero-reading">
+                        <div class="reading-main">
+                            <span id="val-manggarai" class="reading-value tabular">--</span>
+                            <span class="reading-unit">cm</span>
+                        </div>
+                        <div class="reading-meta">
+                            <div>Laju Naik: <strong id="val-rate-of-rise" class="tabular">-- cm/jam</strong></div>
+                            <div>Siaga 3: <strong class="tabular">750 cm</strong></div>
+                            <div>Siaga 1: <strong class="tabular">950 cm</strong></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="gauge-track" aria-hidden="true">
+                            <div id="bar-manggarai" class="gauge-fill" data-level="ok"></div>
+                        </div>
+                        <div class="gauge-scale tabular">
+                            <span>Normal (&lt;750)</span>
+                            <span>Siaga 3 (750)</span>
+                            <span>Siaga 2 (850)</span>
+                            <span>Siaga 1 (950+)</span>
+                        </div>
+                    </div>
                 </div>
-            </div>
-            <div class="text-right flex sm:flex-col justify-between items-center sm:items-end">
-                <span class="text-xs text-slate-400 font-medium">Jarak Waktu Peringatan (*Lead Time*)</span>
-                <span class="text-sm font-bold text-blue-400">6 Jam Sebelum Puncak</span>
+
+                <div id="xai-box" class="xai-box" data-level="ok" aria-live="polite">
+                    <div class="xai-head">
+                        <h3 id="banner-title" class="xai-title">Kondisi Aliran Terkendali</h3>
+                        <span id="banner-timestamp" class="xai-time tabular">Menunggu pembaruan</span>
+                    </div>
+                    <p id="banner-desc" class="xai-desc">Faktor pemicu dominan TreeSHAP akan muncul setelah siklus inferensi pertama diterima.</p>
+                </div>
+            </section>
+
+            <!-- Kolom Kanan: Pos Penyangga Hulu + Tabel Proyeksi Multi-Step -->
+            <div class="side-column">
+                <section class="panel" aria-labelledby="title-upstream">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">Sinyal Rambat Hulu ke Hilir</p>
+                            <h2 id="title-upstream" class="panel-title">Pos Pemantauan Atas</h2>
+                        </div>
+                    </div>
+                    <div class="station-list">
+                        <div class="station-row">
+                            <div>
+                                <div class="station-name">Bendung Katulampa (Bogor)</div>
+                                <div class="station-sub">Waktu rambat ke Manggarai sekitar 7 jam</div>
+                            </div>
+                            <div class="station-val tabular">
+                                <span id="val-katulampa">--</span> <small>cm</small>
+                            </div>
+                        </div>
+                        <div class="station-row">
+                            <div>
+                                <div class="station-name">Pos Pantau Depok (Jembatan Panus)</div>
+                                <div class="station-sub">Waktu rambat ke Manggarai sekitar 4 jam</div>
+                            </div>
+                            <div class="station-val tabular">
+                                <span id="val-depok">--</span> <small>cm</small>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel" aria-labelledby="title-forecasts">
+                    <div class="panel-head">
+                        <div>
+                            <p class="eyebrow">Peramalan LightGBM Multi-Step</p>
+                            <h2 id="title-forecasts" class="panel-title">Proyeksi Ketinggian Air</h2>
+                        </div>
+                        <span class="station-sub tabular">RMSE 6,77 cm | R&sup2; 0,90</span>
+                    </div>
+
+                    <table class="forecast-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Horizon</th>
+                                <th scope="col">Target Waktu</th>
+                                <th scope="col" class="col-right">Proyeksi</th>
+                                <th scope="col" class="col-right">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="horizon-tag">+1 Jam</td>
+                                <td id="time-t1" class="tabular">--:--</td>
+                                <td class="col-right tabular"><strong id="val-pred-t1">--</strong> cm</td>
+                                <td class="col-right station-sub">Jangka pendek</td>
+                            </tr>
+                            <tr>
+                                <td class="horizon-tag">+3 Jam</td>
+                                <td id="time-t3" class="tabular">--:--</td>
+                                <td class="col-right tabular"><strong id="val-pred-t3">--</strong> cm</td>
+                                <td class="col-right station-sub">Jangka menengah</td>
+                            </tr>
+                            <tr>
+                                <td class="horizon-tag horizon-key">+6 Jam</td>
+                                <td id="time-t6" class="tabular">--:--</td>
+                                <td class="col-right tabular"><strong id="val-pred-t6">--</strong> cm</td>
+                                <td class="col-right">
+                                    <span id="badge-pred-t6" class="status-pill" data-level="ok">--</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
             </div>
         </div>
 
-        <!-- 3 STATIONS TELEMETRY CARDS -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            
-            <!-- Pos Katulampa (Hulu) -->
-            <div class="bg-cardbg rounded-xl border border-slate-800 p-5 shadow-lg relative overflow-hidden">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">1. Pos Hulu (Bogor)</span>
-                        <h2 class="text-lg font-bold text-white">Bendung Katulampa</h2>
-                    </div>
-                    <span class="p-1.5 bg-slate-800 text-blue-400 rounded-lg">
-                        <i data-lucide="mountain" class="w-4 h-4"></i>
-                    </span>
-                </div>
-                <div class="mt-4 flex items-baseline space-x-2">
-                    <span id="val-katulampa" class="text-3xl sm:text-4xl font-extrabold text-blue-400">--</span>
-                    <span class="text-sm text-slate-400 font-medium">cm</span>
-                </div>
-                <div class="mt-3 text-xs text-slate-400 flex justify-between">
-                    <span>Elevasi: ~350m dpl</span>
-                    <span>Waktu Rambat: <b class="text-slate-300">6-8 Jam ke MGG</b></span>
-                </div>
-                <div class="w-full bg-slate-800 rounded-full h-1.5 mt-3 overflow-hidden">
-                    <div id="bar-katulampa" class="bg-blue-500 h-1.5 rounded-full transition-all duration-500" style="width: 25%"></div>
-                </div>
-            </div>
-
-            <!-- Pos Depok (Tengah) -->
-            <div class="bg-cardbg rounded-xl border border-slate-800 p-5 shadow-lg relative overflow-hidden">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">2. Pos Tengah (Depok)</span>
-                        <h2 class="text-lg font-bold text-white">Jembatan Panus</h2>
-                    </div>
-                    <span class="p-1.5 bg-slate-800 text-amber-400 rounded-lg">
-                        <i data-lucide="activity" class="w-4 h-4"></i>
-                    </span>
-                </div>
-                <div class="mt-4 flex items-baseline space-x-2">
-                    <span id="val-depok" class="text-3xl sm:text-4xl font-extrabold text-amber-400">--</span>
-                    <span class="text-sm text-slate-400 font-medium">cm</span>
-                </div>
-                <div class="mt-3 text-xs text-slate-400 flex justify-between">
-                    <span>Elevasi: ~80m dpl</span>
-                    <span>Waktu Rambat: <b class="text-slate-300">4 Jam ke MGG</b></span>
-                </div>
-                <div class="w-full bg-slate-800 rounded-full h-1.5 mt-3 overflow-hidden">
-                    <div id="bar-depok" class="bg-amber-500 h-1.5 rounded-full transition-all duration-500" style="width: 35%"></div>
-                </div>
-            </div>
-
-            <!-- Pintu Air Manggarai (Hilir) -->
-            <div id="card-manggarai" class="bg-cardbg rounded-xl border border-slate-800 p-5 shadow-lg relative overflow-hidden transition-all duration-300">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">3. Pos Hilir (Jakarta Pusat)</span>
-                        <h2 class="text-lg font-bold text-white">Pintu Air Manggarai</h2>
-                    </div>
-                    <span id="badge-status" class="px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
-                        Siaga 4 (Normal)
-                    </span>
-                </div>
-                <div class="mt-4 flex items-baseline space-x-2">
-                    <span id="val-manggarai" class="text-3xl sm:text-4xl font-black text-white">--</span>
-                    <span class="text-sm text-slate-400 font-medium">cm</span>
-                    <span id="val-rate-of-rise" class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 ml-auto">
-                        +0.0 cm/jam
-                    </span>
-                </div>
-                <div class="mt-3 text-xs text-slate-400 flex justify-between">
-                    <span>Ambang Siaga 1: 950 cm</span>
-                    <span>Pengendali: <b class="text-slate-300">Kanal Banjir Barat</b></span>
-                </div>
-                <div class="w-full bg-slate-800 rounded-full h-1.5 mt-3 overflow-hidden">
-                    <div id="bar-manggarai" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style="width: 50%"></div>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- MULTI-STEP AI FORECASTING CARDS (t+1, t+3, t+6) -->
-        <div>
-            <div class="flex items-center justify-between mb-3">
-                <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-2">
-                    <i data-lucide="cpu" class="w-4 h-4 text-blue-400"></i>
-                    <span>Hasil Proyeksi Machine Learning (LightGBM Multi-Step)</span>
-                </h3>
-                <span class="text-xs text-slate-500">RMSE Model &le; 6.82 cm | R&sup2; &ge; 0.90</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                
-                <div class="bg-slate-900/90 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
-                    <div>
-                        <div class="text-xs text-slate-400 font-medium">Horizon <b class="text-blue-400">+1 Jam</b></div>
-                        <div class="text-xs text-slate-500" id="time-t1">Pukul --:--</div>
-                        <div class="text-2xl font-bold text-white mt-1"><span id="val-pred-t1">--</span> <span class="text-xs font-normal text-slate-400">cm</span></div>
-                    </div>
-                    <span class="p-2 bg-blue-500/10 text-blue-400 rounded-lg border border-blue-500/20">
-                        <i data-lucide="clock-1" class="w-5 h-5"></i>
-                    </span>
-                </div>
-
-                <div class="bg-slate-900/90 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
-                    <div>
-                        <div class="text-xs text-slate-400 font-medium">Horizon <b class="text-amber-400">+3 Jam</b></div>
-                        <div class="text-xs text-slate-500" id="time-t3">Pukul --:--</div>
-                        <div class="text-2xl font-bold text-white mt-1"><span id="val-pred-t3">--</span> <span class="text-xs font-normal text-slate-400">cm</span></div>
-                    </div>
-                    <span class="p-2 bg-amber-500/10 text-amber-400 rounded-lg border border-amber-500/20">
-                        <i data-lucide="clock-3" class="w-5 h-5"></i>
-                    </span>
-                </div>
-
-                <div class="bg-slate-900/90 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between ring-1 ring-blue-500/30">
-                    <div>
-                        <div class="text-xs text-blue-400 font-bold uppercase tracking-wider">Radar Kunci <b class="text-red-400">+6 Jam</b></div>
-                        <div class="text-xs text-slate-500" id="time-t6">Pukul --:--</div>
-                        <div class="text-2xl font-black text-white mt-1"><span id="val-pred-t6">--</span> <span class="text-xs font-normal text-slate-400">cm</span></div>
-                    </div>
-                    <span id="badge-pred-t6" class="px-2 py-1 rounded text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                        Siaga 4
-                    </span>
-                </div>
-
-            </div>
-        </div>
-
-        <!-- MAIN LIVE MOVING CHART -->
-        <div class="bg-cardbg rounded-xl border border-slate-800 p-5 shadow-lg">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2">
+        <!-- Grafik Deret Waktu Utama -->
+        <section class="panel chart-panel" aria-labelledby="title-chart">
+            <div class="chart-header">
                 <div>
-                    <h3 class="text-base font-bold text-white">Pemantauan Kontinu & Garis Proyeksi Masa Depan</h3>
-                    <p class="text-xs text-slate-400">Grafik interaktif *zero-refresh*: Aktual Manggarai vs Titik Proyeksi LightGBM</p>
+                    <p class="eyebrow">Riwayat &amp; Proyeksi Kontinu</p>
+                    <h2 id="title-chart" class="panel-title">Tren Tinggi Muka Air Pintu Air Manggarai</h2>
                 </div>
-                <div class="flex items-center space-x-3 text-xs text-slate-400">
-                    <span class="flex items-center space-x-1.5"><span class="w-3 h-0.5 bg-white"></span><span>Aktual</span></span>
-                    <span class="flex items-center space-x-1.5"><span class="w-3 h-0.5 bg-blue-400"></span><span>t+1</span></span>
-                    <span class="flex items-center space-x-1.5"><span class="w-3 h-0.5 bg-amber-400"></span><span>t+3</span></span>
-                    <span class="flex items-center space-x-1.5"><span class="w-3 h-0.5 bg-red-400"></span><span>t+6</span></span>
+                <div class="legend-list" aria-label="Legenda grafik">
+                    <span class="legend-item"><span class="legend-swatch" style="background-color: var(--ink);"></span>Aktual</span>
+                    <span class="legend-item"><span class="legend-swatch" style="background-color: var(--accent);"></span>Proyeksi +1 Jam</span>
+                    <span class="legend-item"><span class="legend-swatch" style="background-color: var(--warn);"></span>Proyeksi +3 Jam</span>
+                    <span class="legend-item"><span class="legend-swatch" style="background-color: var(--danger);"></span>Proyeksi +6 Jam</span>
                 </div>
             </div>
-            <div class="relative h-72 sm:h-80 w-full">
-                <canvas id="liveChart"></canvas>
-            </div>
-        </div>
 
+            <div class="chart-frame">
+                <canvas id="liveChart" role="img" aria-label="Grafik garis tinggi muka air aktual dan proyeksi Manggarai"></canvas>
+                <div id="chart-empty" class="chart-empty">
+                    Memuat grafik pemantauan...
+                </div>
+            </div>
+        </section>
     </main>
 
-    <!-- FOOTER -->
-    <footer class="border-t border-slate-800 bg-slate-900/60 py-3 text-center text-xs text-slate-500">
-        <p>Proyek Sains Data: Automasi Pipeline Streaming Telemetri & Peramalan Multi-Step Pintu Air Manggarai &bull; Model: LightGBM GBDT</p>
+    <footer class="foot">
+        <div class="container foot-inner">
+            <span>Proyek Sains Data ITERA: Pipeline Streaming &amp; Peramalan Multi-Step Pintu Air Manggarai</span>
+            <span class="tabular">FastAPI WebSocket | LightGBM + TreeSHAP</span>
+        </div>
     </footer>
 
-    <!-- JAVASCRIPT WEBSOCKET & CHART LOGIC -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
     <script>
-        lucide.createIcons();
+        (function () {
+            const maxPoints = 25;
+            let liveChart = null;
+            let ws = null;
+            let reconnectTimer = null;
+            let isStreaming = true;
 
-        // 1. Inisialisasi Chart.js
-        const ctx = document.getElementById('liveChart').getContext('2d');
-        const maxPoints = 25;
+            function readThemeColors() {
+                const styles = getComputedStyle(document.documentElement);
+                return {
+                    ink: styles.getPropertyValue('--ink').trim(),
+                    muted: styles.getPropertyValue('--ink-secondary').trim(),
+                    border: styles.getPropertyValue('--border').trim(),
+                    accent: styles.getPropertyValue('--accent').trim(),
+                    warn: styles.getPropertyValue('--warn').trim(),
+                    danger: styles.getPropertyValue('--danger').trim()
+                };
+            }
 
-        const liveChart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: [],
-                datasets: [
-                    {
-                        label: 'Aktual Manggarai (cm)',
-                        data: [],
-                        borderColor: '#ffffff',
-                        backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                        borderWidth: 2.2,
-                        tension: 0.25,
-                        fill: false,
-                        pointRadius: 2.5
-                    },
-                    {
-                        label: 'Proyeksi t+1 Jam',
-                        data: [],
-                        borderColor: '#3b82f6',
-                        borderDash: [4, 4],
-                        borderWidth: 1.8,
-                        tension: 0.2,
-                        pointRadius: 2
-                    },
-                    {
-                        label: 'Proyeksi t+3 Jam',
-                        data: [],
-                        borderColor: '#f59e0b',
-                        borderDash: [5, 5],
-                        borderWidth: 1.8,
-                        tension: 0.2,
-                        pointRadius: 2
-                    },
-                    {
-                        label: 'Proyeksi t+6 Jam',
-                        data: [],
-                        borderColor: '#ef4444',
-                        borderDash: [6, 4],
-                        borderWidth: 2.2,
-                        tension: 0.2,
-                        pointRadius: 3
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: { duration: 400 },
-                scales: {
-                    x: {
-                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
-                        ticks: { color: '#94a3b8', font: { size: 10 } }
-                    },
-                    y: {
-                        min: 550,
-                        max: 1050,
-                        grid: { color: 'rgba(255, 255, 255, 0.07)' },
-                        ticks: { color: '#94a3b8', font: { size: 10 } }
-                    }
-                },
-                plugins: {
-                    legend: { display: false }
+            function applyTheme(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                try {
+                    localStorage.setItem('manggarai_theme', theme);
+                } catch (_) {}
+
+                const btn = document.getElementById('btn-theme');
+                if (btn) {
+                    btn.textContent = theme === 'dark' ? 'Mode Terang' : 'Mode Gelap';
+                }
+
+                if (liveChart) {
+                    const c = readThemeColors();
+                    liveChart.data.datasets[0].borderColor = c.ink;
+                    liveChart.data.datasets[1].borderColor = c.accent;
+                    liveChart.data.datasets[2].borderColor = c.warn;
+                    liveChart.data.datasets[3].borderColor = c.danger;
+                    liveChart.options.scales.x.grid.color = c.border;
+                    liveChart.options.scales.x.ticks.color = c.muted;
+                    liveChart.options.scales.y.grid.color = c.border;
+                    liveChart.options.scales.y.ticks.color = c.muted;
+                    liveChart.update('none');
                 }
             }
-        });
 
-        // 2. WebSocket Connection
-        let ws;
-        let isStreaming = true;
-
-        function connectWebSocket() {
-            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-            const wsUrl = `${protocol}//${window.location.host}/ws`;
-            ws = new WebSocket(wsUrl);
-
-            ws.onopen = () => {
-                document.getElementById('live-indicator').className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping';
-                document.getElementById('live-status-text').innerText = 'LIVE STREAMING';
-                document.getElementById('live-status-text').className = 'text-emerald-400 font-medium';
+            window.toggleTheme = function () {
+                const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+                applyTheme(current === 'dark' ? 'light' : 'dark');
             };
 
-            ws.onmessage = (event) => {
-                const data = JSON.parse(event.data);
-                updateUI(data);
-            };
+            function showBanner(message, kind, metaText) {
+                const strip = document.getElementById('system-banner');
+                const textEl = document.getElementById('system-banner-text');
+                const metaEl = document.getElementById('health-meta');
+                if (!strip || !textEl) return;
 
-            ws.onclose = () => {
-                document.getElementById('live-indicator').className = 'w-2.5 h-2.5 rounded-full bg-red-500';
-                document.getElementById('live-status-text').innerText = 'TERPUTUS (RECONNECTING...)';
-                document.getElementById('live-status-text').className = 'text-red-400 font-medium';
-                setTimeout(connectWebSocket, 2000);
-            };
-        }
-
-        // 3. Update DOM Elements
-        function updateUI(payload) {
-            const t = payload.telemetry;
-            const f = payload.forecasts;
-            const exp = payload.explainability;
-
-            // Update Card Values
-            document.getElementById('val-katulampa').innerText = t.katulampa_cm.toFixed(1);
-            document.getElementById('val-depok').innerText = t.depok_cm.toFixed(1);
-            document.getElementById('val-manggarai').innerText = t.manggarai_cm.toFixed(1);
-
-            // Progress bar
-            document.getElementById('bar-katulampa').style.width = Math.min(100, (t.katulampa_cm / 250) * 100) + '%';
-            document.getElementById('bar-depok').style.width = Math.min(100, (t.depok_cm / 400) * 100) + '%';
-            document.getElementById('bar-manggarai').style.width = Math.min(100, ((t.manggarai_cm - 550) / 450) * 100) + '%';
-
-            // Rate of Rise
-            const rorEl = document.getElementById('val-rate-of-rise');
-            rorEl.innerText = (t.rate_of_rise >= 0 ? '+' : '') + t.rate_of_rise.toFixed(1) + ' cm/jam';
-            rorEl.className = t.rate_of_rise > 10 ? 'text-xs font-semibold px-2 py-0.5 rounded bg-red-950 text-red-400 ml-auto' : 'text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-300 ml-auto';
-
-            // Status Badge Manggarai
-            const badge = document.getElementById('badge-status');
-            const cardMgg = document.getElementById('card-manggarai');
-            badge.innerText = t.status_label;
-            
-            if (t.status_code === 1) {
-                badge.className = 'px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide bg-red-600/30 text-red-400 border border-red-500/50';
-                cardMgg.className = 'bg-cardbg rounded-xl border border-red-500/80 p-5 shadow-lg relative overflow-hidden glow-red animate-pulse';
-            } else if (t.status_code === 2) {
-                badge.className = 'px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide bg-amber-600/30 text-amber-400 border border-amber-500/50';
-                cardMgg.className = 'bg-cardbg rounded-xl border border-amber-500/80 p-5 shadow-lg relative overflow-hidden glow-yellow';
-            } else {
-                badge.className = 'px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
-                cardMgg.className = 'bg-cardbg rounded-xl border border-slate-800 p-5 shadow-lg relative overflow-hidden';
+                if (!message) {
+                    strip.setAttribute('data-visible', 'false');
+                    return;
+                }
+                strip.setAttribute('data-visible', 'true');
+                strip.setAttribute('data-kind', kind || 'info');
+                textEl.textContent = message;
+                if (metaEl && typeof metaText === 'string') {
+                    metaEl.textContent = metaText;
+                }
             }
 
-            // Forecasts
-            document.getElementById('val-pred-t1').innerText = f.t1.predicted_cm.toFixed(1);
-            document.getElementById('time-t1').innerText = 'Pukul ' + f.t1.target_time;
-
-            document.getElementById('val-pred-t3').innerText = f.t3.predicted_cm.toFixed(1);
-            document.getElementById('time-t3').innerText = 'Pukul ' + f.t3.target_time;
-
-            document.getElementById('val-pred-t6').innerText = f.t6.predicted_cm.toFixed(1);
-            document.getElementById('time-t6').innerText = 'Pukul ' + f.t6.target_time;
-
-            const badgeT6 = document.getElementById('badge-pred-t6');
-            badgeT6.innerText = f.t6.status_label;
-            badgeT6.className = f.t6.status_code <= 2 ? 'px-2 py-1 rounded text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse' : 'px-2 py-1 rounded text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
-
-            // Top Banner & XAI
-            document.getElementById('banner-timestamp').innerText = payload.display_time;
-            document.getElementById('banner-desc').innerText = 'Atribusi Real-Time (' + exp.dominant_factor + ')';
-
-            const banner = document.getElementById('alert-banner');
-            const iconBox = document.getElementById('banner-icon-box');
-            if (f.t6.status_code <= 2) {
-                banner.className = 'p-4 rounded-xl border border-red-500/50 bg-red-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 glow-red';
-                iconBox.className = 'p-2.5 rounded-lg bg-red-600/30 text-red-400';
-                document.getElementById('banner-title').innerText = 'PERINGATAN DINI: Potensi Banjir Terdeteksi!';
-            } else {
-                banner.className = 'p-4 rounded-xl border border-blue-500/30 bg-blue-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
-                iconBox.className = 'p-2.5 rounded-lg bg-blue-600/20 text-blue-400';
-                document.getElementById('banner-title').innerText = 'Kondisi Aliran Terkendali';
+            function levelFromStatusCode(code) {
+                if (code <= 2) return 'danger';
+                if (code === 3) return 'warn';
+                return 'ok';
             }
 
-            // Update Chart.js
-            const timeLabel = payload.timestamp.split(' ')[1].substring(0, 5);
-            liveChart.data.labels.push(timeLabel);
-            liveChart.data.datasets[0].data.push(t.manggarai_cm);
-            liveChart.data.datasets[1].data.push(f.t1.predicted_cm);
-            liveChart.data.datasets[2].data.push(f.t3.predicted_cm);
-            liveChart.data.datasets[3].data.push(f.t6.predicted_cm);
-
-            if (liveChart.data.labels.length > maxPoints) {
-                liveChart.data.labels.shift();
-                liveChart.data.datasets.forEach(ds => ds.data.shift());
+            function setConnectionState(state, label) {
+                const box = document.getElementById('conn-status');
+                const txt = document.getElementById('live-status-text');
+                if (box) box.setAttribute('data-state', state);
+                if (txt) txt.textContent = label;
             }
 
-            liveChart.update();
-        }
+            function initChart() {
+                if (typeof Chart === 'undefined') {
+                    const emptyEl = document.getElementById('chart-empty');
+                    if (emptyEl) {
+                        emptyEl.hidden = false;
+                        emptyEl.textContent = 'Pustaka grafik (Chart.js) tidak dapat dimuat. Data angka telemetri di atas tetap berjalan.';
+                    }
+                    return;
+                }
 
-        function toggleStream() {
-            fetch('/api/stream/toggle', { method: 'POST' })
-                .then(res => res.json())
-                .then(data => {
-                    isStreaming = data.is_streaming;
-                    document.getElementById('toggle-text').innerText = isStreaming ? 'Jeda' : 'Lanjut';
+                const canvas = document.getElementById('liveChart');
+                if (!canvas) return;
+                const c = readThemeColors();
+
+                liveChart = new Chart(canvas.getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: [],
+                        datasets: [
+                            {
+                                label: 'Aktual Manggarai (cm)',
+                                data: [],
+                                borderColor: c.ink,
+                                borderWidth: 2.2,
+                                tension: 0.2,
+                                fill: false,
+                                pointRadius: 2
+                            },
+                            {
+                                label: 'Proyeksi +1 Jam',
+                                data: [],
+                                borderColor: c.accent,
+                                borderDash: [4, 4],
+                                borderWidth: 1.8,
+                                tension: 0.2,
+                                pointRadius: 1.5
+                            },
+                            {
+                                label: 'Proyeksi +3 Jam',
+                                data: [],
+                                borderColor: c.warn,
+                                borderDash: [5, 5],
+                                borderWidth: 1.8,
+                                tension: 0.2,
+                                pointRadius: 1.5
+                            },
+                            {
+                                label: 'Proyeksi +6 Jam',
+                                data: [],
+                                borderColor: c.danger,
+                                borderDash: [6, 4],
+                                borderWidth: 2,
+                                tension: 0.2,
+                                pointRadius: 2.5
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: { duration: 180 },
+                        interaction: { mode: 'index', intersect: false },
+                        scales: {
+                            x: {
+                                grid: { color: c.border },
+                                ticks: { color: c.muted, font: { size: 11 } }
+                            },
+                            y: {
+                                min: 550,
+                                max: 1000,
+                                grid: { color: c.border },
+                                ticks: {
+                                    color: c.muted,
+                                    font: { size: 11 },
+                                    callback: function (value) { return value + ' cm'; }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { enabled: true }
+                        }
+                    }
                 });
-        }
-
-        function manualStep() {
-            if (ws && ws.readyState === WebSocket.OPEN) {
-                ws.send('step');
             }
-        }
 
-        window.onload = () => {
-            connectWebSocket();
-        };
+            function pushChartPoint(label, actual, t1, t3, t6) {
+                if (!liveChart) return;
+                liveChart.data.labels.push(label);
+                liveChart.data.datasets[0].data.push(actual);
+                liveChart.data.datasets[1].data.push(t1);
+                liveChart.data.datasets[2].data.push(t3);
+                liveChart.data.datasets[3].data.push(t6);
+
+                if (liveChart.data.labels.length > maxPoints) {
+                    liveChart.data.labels.shift();
+                    liveChart.data.datasets.forEach(function (ds) { ds.data.shift(); });
+                }
+                liveChart.update();
+
+                const emptyEl = document.getElementById('chart-empty');
+                if (emptyEl) emptyEl.hidden = true;
+            }
+
+            function updateUI(payload) {
+                if (!payload || !payload.telemetry || !payload.forecasts) return;
+                const t = payload.telemetry;
+                const f = payload.forecasts;
+                const exp = payload.explainability || {};
+
+                document.getElementById('val-katulampa').textContent = t.katulampa_cm.toFixed(1);
+                document.getElementById('val-depok').textContent = t.depok_cm.toFixed(1);
+                document.getElementById('val-manggarai').textContent = t.manggarai_cm.toFixed(1);
+
+                const ror = (t.rate_of_rise >= 0 ? '+' : '') + t.rate_of_rise.toFixed(1) + ' cm/jam';
+                document.getElementById('val-rate-of-rise').textContent = ror;
+
+                const levelNow = levelFromStatusCode(t.status_code);
+                const badge = document.getElementById('badge-status');
+                badge.textContent = t.status_label;
+                badge.setAttribute('data-level', levelNow);
+
+                const barPct = Math.max(4, Math.min(100, ((t.manggarai_cm - 550) / 450) * 100));
+                const barEl = document.getElementById('bar-manggarai');
+                barEl.style.width = barPct.toFixed(1) + '%';
+                barEl.setAttribute('data-level', levelNow);
+
+                document.getElementById('val-pred-t1').textContent = f.t1.predicted_cm.toFixed(1);
+                document.getElementById('time-t1').textContent = f.t1.target_time;
+                document.getElementById('val-pred-t3').textContent = f.t3.predicted_cm.toFixed(1);
+                document.getElementById('time-t3').textContent = f.t3.target_time;
+                document.getElementById('val-pred-t6').textContent = f.t6.predicted_cm.toFixed(1);
+                document.getElementById('time-t6').textContent = f.t6.target_time;
+
+                const levelT6 = levelFromStatusCode(f.t6.status_code);
+                const badgeT6 = document.getElementById('badge-pred-t6');
+                badgeT6.textContent = f.t6.status_label;
+                badgeT6.setAttribute('data-level', levelT6);
+
+                document.getElementById('banner-timestamp').textContent = payload.display_time || '';
+                document.getElementById('banner-desc').textContent = exp.dominant_factor
+                    ? 'Faktor pemicu dominan: ' + exp.dominant_factor
+                    : 'Analisis TreeSHAP berjalan normal.';
+
+                const xaiBox = document.getElementById('xai-box');
+                const xaiTitle = document.getElementById('banner-title');
+                if (f.t6.status_code <= 2) {
+                    xaiBox.setAttribute('data-level', 'danger');
+                    xaiTitle.textContent = 'Peringatan Dini: Potensi Banjir pada Horizon +6 Jam';
+                } else if (f.t6.status_code === 3) {
+                    xaiBox.setAttribute('data-level', 'warn');
+                    xaiTitle.textContent = 'Status Waspada Terpantau untuk +6 Jam';
+                } else {
+                    xaiBox.setAttribute('data-level', 'ok');
+                    xaiTitle.textContent = 'Kondisi Aliran Terkendali';
+                }
+
+                const timePart = (payload.timestamp && payload.timestamp.indexOf(' ') !== -1)
+                    ? payload.timestamp.split(' ')[1].substring(0, 5)
+                    : (payload.display_time || '--:--');
+                pushChartPoint(timePart, t.manggarai_cm, f.t1.predicted_cm, f.t3.predicted_cm, f.t6.predicted_cm);
+            }
+
+            async function hydrateInitialState() {
+                try {
+                    const [healthRes, histRes] = await Promise.all([
+                        fetch('/health'),
+                        fetch('/api/history?limit=25')
+                    ]);
+
+                    if (healthRes.ok) {
+                        const h = await healthRes.json();
+                        isStreaming = Boolean(h.is_streaming);
+                        syncToggleButton();
+                        if (!h.models_loaded || !h.database_connected) {
+                            showBanner('Sebagian layanan backend belum siap. Periksa log server.', 'error', 'DB/Model');
+                        } else {
+                            showBanner('', 'info', '');
+                        }
+                    }
+
+                    if (histRes.ok && liveChart) {
+                        const rows = await histRes.json();
+                        if (Array.isArray(rows) && rows.length > 0) {
+                            rows.forEach(function (row) {
+                                const lbl = (row.timestamp && row.timestamp.indexOf('T') !== -1)
+                                    ? row.timestamp.split('T')[1].substring(0, 5)
+                                    : String(row.timestamp || '').slice(-8, -3);
+                                pushChartPoint(lbl || '--:--', row.manggarai_cm, null, null, null);
+                            });
+                        } else {
+                            const emptyEl = document.getElementById('chart-empty');
+                            if (emptyEl) {
+                                emptyEl.hidden = false;
+                                emptyEl.textContent = 'Belum ada rekaman historis di basis data. Menunggu siklus streaming pertama...';
+                            }
+                        }
+                    }
+                } catch (_) {
+                    showBanner('Gagal menghubungi endpoint status server. Mencoba menyambungkan WebSocket...', 'error', 'Offline');
+                }
+            }
+
+            function syncToggleButton() {
+                const btn = document.getElementById('btn-toggle-stream');
+                const txt = document.getElementById('toggle-text');
+                if (txt) txt.textContent = isStreaming ? 'Jeda' : 'Lanjut';
+                if (btn) btn.setAttribute('aria-pressed', String(isStreaming));
+            }
+
+            function connectWebSocket() {
+                if (reconnectTimer) {
+                    clearTimeout(reconnectTimer);
+                    reconnectTimer = null;
+                }
+                setConnectionState('connecting', 'Menghubungkan...');
+
+                const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                ws = new WebSocket(protocol + '//' + window.location.host + '/ws');
+
+                ws.onopen = function () {
+                    setConnectionState('open', isStreaming ? 'Aliran Aktif' : 'Terhubung (Jeda)');
+                    showBanner('', 'info', '');
+                };
+
+                ws.onmessage = function (event) {
+                    try {
+                        updateUI(JSON.parse(event.data));
+                    } catch (_) {}
+                };
+
+                ws.onerror = function () {
+                    setConnectionState('error', 'Gangguan Koneksi');
+                };
+
+                ws.onclose = function () {
+                    setConnectionState('error', 'Terputus (Mengulang...)');
+                    reconnectTimer = setTimeout(connectWebSocket, 2500);
+                };
+            }
+
+            window.toggleStream = async function () {
+                const btn = document.getElementById('btn-toggle-stream');
+                if (btn) btn.disabled = true;
+                try {
+                    const res = await fetch('/api/stream/toggle', { method: 'POST' });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    isStreaming = Boolean(data.is_streaming);
+                    syncToggleButton();
+                    if (ws && ws.readyState === WebSocket.OPEN) {
+                        setConnectionState('open', isStreaming ? 'Aliran Aktif' : 'Terhubung (Jeda)');
+                    }
+                } catch (_) {
+                    showBanner('Gagal mengubah status aliran data. Pastikan server FastAPI berjalan.', 'error', '');
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            };
+
+            window.manualStep = async function () {
+                const btn = document.getElementById('btn-step');
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send('step');
+                    return;
+                }
+                if (btn) btn.disabled = true;
+                try {
+                    const res = await fetch('/api/stream/step', { method: 'POST' });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                } catch (_) {
+                    showBanner('Tidak dapat memicu langkah simulasi karena koneksi server terputus.', 'error', '');
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
+            };
+
+            window.addEventListener('DOMContentLoaded', function () {
+                let savedTheme = 'light';
+                try {
+                    savedTheme = localStorage.getItem('manggarai_theme') || 'light';
+                } catch (_) {}
+                applyTheme(savedTheme);
+                initChart();
+                hydrateInitialState();
+                connectWebSocket();
+            });
+        })();
     </script>
 </body>
 </html>
-

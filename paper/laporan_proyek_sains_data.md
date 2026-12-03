@@ -3,9 +3,9 @@
 **Automasi Pipeline Streaming dan Peramalan Multi-Step Muka Air Pintu Air Manggarai Menggunakan LightGBM dan Explainable AI**
 
 **Disusun Oleh:**  
-Desman Halawa ([NIM Mahasiswa 1])  
-[Nama Mahasiswa 2] ([NIM Mahasiswa 2])  
-[Nama Mahasiswa 3] ([NIM Mahasiswa 3])  
+Desman Velius Halawa (123450114)  
+Vania Claresta (123450029)  
+Zahra Putri Salsabilla (123450026)  
 
 Program Studi Sains Data  
 Fakultas Sains  
@@ -120,13 +120,12 @@ Pengerjaan proyek ini mencakup tahap penyiapan data telemetri per jam untuk tiga
 
 #### 1.6.2 Batasan
 
-Batasan yang berlaku pada implementasi saat ini meliputi lima hal berikut:
+Batasan yang berlaku pada implementasi saat ini meliputi empat hal berikut:
 
 1. Dataset yang dipakai bukan merupakan tarikan langsung API produksi BPBD/Dinas SDA, melainkan dataset simulasi hidrograf kontinu sepanjang 4.344 jam (6 bulan) yang dikalibrasi mengikuti rentang tinggi air serta jeda rambat empiris DAS Ciliwung (`src/data/fetch_ciliwung_data.py`).
 2. Variabel masukan hanya berasal dari tinggi muka air tiga pos pantau dan siklus jam diurnal, belum memasukkan data curah hujan lokal Jakarta maupun pasang surut air laut (*backwater effect*) di muara.
 3. Jalur *streaming* pada aplikasi web beroperasi sebagai simulator yang memutar ulang data bersih CSV per siklus 2 detik, belum terhubung ke perangkat keras IoT fisik atau broker MQTT eksternal.
-4. Antarmuka web (`web/templates/index.html`) memanggil pustaka Tailwind CSS, Chart.js, dan Lucide Icons melalui jaringan CDN, sementara backend pemrosesan dan inferensi model berjalan 100% lokal di CPU.
-5. Sebelum berfokus pada kasus banjir Ciliwung, repositori ini sempat diawali eksplorasi singkat dataset pemeliharaan mesin (`ai4i2020.csv`), yang kemudian diarsipkan seluruhnya ke folder `archive/legacy_ai4i2020/` setelah keputusan perubahan domain.
+4. Antarmuka web (`web/templates/index.html`) menggunakan CSS internal yang ringan dengan pustaka grafik Chart.js melalui CDN, sementara backend pemrosesan dan inferensi model berjalan 100% lokal di CPU.
 
 ### 1.7 Sistematika Penulisan
 
@@ -193,9 +192,9 @@ Kebutuhan komputasi utama berupa CPU multi-core dengan RAM memadai (di bawah bat
 
 | Nama Anggota | NIM | Peran | Tanggung Jawab Utama |
 | :--- | :--- | :--- | :--- |
-| Desman Halawa | [NIM 1] | [Project Lead / ML & Backend] | Arsitektur pipeline, pemodelan LightGBM, WebSocket API, dan pengujian |
-| [Nama Mahasiswa 2] | [NIM 2] | [Data Engineering & EDA] | Pengolahan data mentah, interpolasi waktu, validasi CCF, dan skema DB |
-| [Nama Mahasiswa 3] | [NIM 3] | [Evaluasi, UI, & Dokumentasi] | Visualisasi evaluasi, antarmuka dashboard, dan penyusunan laporan |
+| Desman Velius Halawa | 123450114 | Lead / ML Engineer | Arsitektur pipeline, pemodelan LightGBM, WebSocket API, dan pengujian |
+| Vania Claresta | 123450029 | Data Engineering & EDA | Pengolahan data mentah, interpolasi waktu, validasi CCF, dan skema DB |
+| Zahra Putri Salsabilla | 123450026 | Evaluasi, UI, & Dokumentasi | Visualisasi evaluasi, antarmuka dashboard, dan penyusunan laporan |
 
 #### 2.4.2 Matriks RACI
 

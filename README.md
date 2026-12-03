@@ -47,7 +47,7 @@ flowchart LR
 
     subgraph Interface ["5. Real-Time Delivery"]
         MODEL --> WS["FastAPI WebSocket & /health"]
-        WS --> UI["Industrial Dark Dashboard<br/>(Live Moving Chart & Gauge)"]
+        WS --> UI["Minimalist Dashboard<br/>(Light/Dark & Live Chart)"]
     end
 ```
 
@@ -81,7 +81,6 @@ Model dievaluasi menggunakan validasi temporal kronologis (*Hold-Out 80% train-p
 
 ```text
 Project PSD/
-├── archive/legacy_ai4i2020/      # Arsip proyek awal sebelum pivot ke DAS Ciliwung
 ├── data/
 │   ├── raw/                      # Data mentah 3 pos pantau Ciliwung
 │   └── processed/                # Data bersih hasil imputasi linier deret waktu
@@ -96,7 +95,7 @@ Project PSD/
 │   └── pipeline/                 # Engine streaming, inferensi, & TreeSHAP real-time
 ├── tests/                        # Pengujian otomatis (pytest)
 ├── web/                          # Aplikasi Web Monitoring Live
-│   ├── templates/index.html      # Tampilan Industrial Dark-Mode Dashboard
+│   ├── templates/index.html      # Antarmuka Dashboard Minimalis (Light/Dark + Chart.js)
 │   └── app.py                    # Server FastAPI, WebSocket, & /health
 ├── results/                      # Output riset: grafik evaluasi, model .txt, metrik JSON
 ├── paper/                        # Draf naskah publikasi ilmiah (format IMRAD)

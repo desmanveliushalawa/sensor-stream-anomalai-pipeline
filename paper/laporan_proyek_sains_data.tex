@@ -19,52 +19,43 @@
 \usepackage{enumitem}
 \usepackage{caption}
 \graphicspath{{results/figures/}{../results/figures/}}
-\usepackage[hidelinks,colorlinks=true,linkcolor=iterablue,urlcolor=iterablue,citecolor=iterablue]{hyperref}
+\usepackage[hidelinks,colorlinks=true,linkcolor=black,urlcolor=black,citecolor=black]{hyperref}
 
-\definecolor{iterablue}{RGB}{21, 96, 168}
 \definecolor{codebg}{RGB}{246, 248, 250}
-\definecolor{codegray}{RGB}{95, 105, 115}
-\definecolor{crisporange}{RGB}{230, 105, 12}
-\definecolor{nodeblue}{RGB}{214, 232, 248}
 
-% Chapter dan Section Style mengikuti Template Laporan PSD ITERA
+% Chapter dan Section Style mengikuti Template Laporan PSD ITERA (teks hitam penuh)
 \titleformat{\chapter}[display]
-  {\normalfont\Large\bfseries\color{iterablue}}
+  {\normalfont\Large\bfseries\color{black}}
   {\chaptertitlename\ \thechapter}{12pt}{\huge\MakeUppercase}
 \titlespacing*{\chapter}{0pt}{10pt}{22pt}
 
 \titleformat{\section}
-  {\normalfont\Large\bfseries\color{iterablue}}
+  {\normalfont\Large\bfseries\color{black}}
   {\thesection}{1em}{}
 \titleformat{\subsection}
-  {\normalfont\large\bfseries\color{iterablue}}
+  {\normalfont\large\bfseries\color{black}}
   {\thesubsection}{1em}{}
 
-% Header dan Footer
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[L]{\small\textsc{\nouppercase{\leftmark}}}
-\fancyhead[R]{\small\thepage}
-\fancyfoot[C]{\small Laporan Proyek Sains Data}
-\renewcommand{\headrulewidth}{0.4pt}
-\renewcommand{\footrulewidth}{0.4pt}
-
+% Tanpa Header dan Tanpa Footer pada seluruh halaman (termasuk halaman pembuka bab)
+\pagestyle{empty}
 \fancypagestyle{plain}{
   \fancyhf{}
-  \fancyfoot[C]{\small\thepage}
   \renewcommand{\headrulewidth}{0pt}
   \renewcommand{\footrulewidth}{0pt}
 }
+\makeatletter
+\let\ps@plain\ps@empty
+\makeatother
 
-% Style Listing Kode Program
+% Style Listing Kode Program (teks hitam penuh)
 \lstset{
-  basicstyle=\ttfamily\footnotesize,
+  basicstyle=\ttfamily\footnotesize\color{black},
   backgroundcolor=\color{codebg},
   frame=single,
-  rulecolor=\color{black!15},
+  rulecolor=\color{black!25},
   breaklines=true,
-  commentstyle=\color{codegray},
-  keywordstyle=\color{iterablue}\bfseries,
+  commentstyle=\color{black}\itshape,
+  keywordstyle=\color{black}\bfseries,
   showstringspaces=false,
   tabsize=4,
   xleftmargin=6pt,
@@ -88,9 +79,9 @@
     \vspace{3.0cm}
     {\bfseries Disusun Oleh:\par}
     \vspace{0.5cm}
-    Desman Halawa ([NIM Mahasiswa 1])\\[0.3em]
-    [Nama Mahasiswa 2] ([NIM Mahasiswa 2])\\[0.3em]
-    [Nama Mahasiswa 3] ([NIM Mahasiswa 3])\par
+    Desman Velius Halawa (123450114)\\[0.3em]
+    Vania Claresta (123450029)\\[0.3em]
+    Zahra Putri Salsabilla (123450026)\par
     \vfill
     {\bfseries Program Studi Sains Data\\
     Fakultas Sains\\
@@ -164,13 +155,12 @@ Bagi pengelola pintu air maupun pengambil kebijakan kebencanaan, prototipe ini m
 Pengerjaan proyek mencakup penyiapan data telemetri per jam untuk tiga stasiun Ciliwung (Bendung Katulampa, Pos Depok, dan Pintu Air Manggarai), pembersihan data hilang melalui interpolasi waktu linier, eksplorasi hidrologi pada notebook Jupyter, pembangunan 31 fitur lag dalam modul Python terpisah, pelatihan dan penyetelan \textit{hyperparameter} model LightGBM, pengujian komparatif terhadap model \textit{baseline} dengan validasi kronologis, integrasi TreeSHAP, penyimpanan SQLite melalui SQLAlchemy ORM, penyajian dashboard interaktif via FastAPI WebSocket, serta penyusunan pengujian otomatis dan dokumentasi.
 
 \subsection{Batasan}
-Batasan pada implementasi saat ini meliputi lima hal berikut:
+Batasan pada implementasi saat ini meliputi empat hal berikut:
 \begin{enumerate}
     \item Dataset yang dipakai bukan tarikan langsung API produksi BPBD/Dinas SDA, melainkan dataset simulasi hidrograf kontinu sepanjang 4.344 jam (6 bulan) yang dikalibrasi mengikuti rentang tinggi air serta jeda rambat empiris DAS Ciliwung (\texttt{src/data/fetch\_ciliwung\_data.py}).
     \item Variabel masukan hanya berasal dari tinggi muka air tiga pos pantau dan siklus jam diurnal, belum memasukkan data curah hujan lokal Jakarta maupun pasang surut air laut (\textit{backwater effect}) di muara.
     \item Jalur \textit{streaming} pada aplikasi web beroperasi sebagai simulator yang memutar ulang data bersih CSV per siklus 2 detik, belum terhubung ke perangkat keras IoT fisik atau broker MQTT eksternal.
     \item Antarmuka web (\texttt{web/templates/index.html}) memanggil pustaka frontend melalui CDN atau aset web standar, sementara backend pemrosesan dan inferensi model berjalan 100\% lokal di CPU.
-    \item Sebelum berfokus pada kasus banjir Ciliwung, repositori sempat diawali eksplorasi singkat dataset pemeliharaan mesin (\texttt{ai4i2020.csv}), yang kemudian diarsipkan seluruhnya ke folder \texttt{archive/legacy\_ai4i2020/} setelah perubahan domain.
 \end{enumerate}
 
 \section{Sistematika Penulisan}
@@ -187,9 +177,9 @@ Pelaksanaan pekerjaan mengadopsi metodologi \textbf{CRISP-DM (\textit{Cross-Indu
 \centering
 \begin{tikzpicture}[
     node distance=1.2cm,
-    every node/.style={font=\footnotesize,align=center},
-    phase/.style={circle,draw=iterablue!70,fill=nodeblue,minimum size=2.1cm,inner sep=2pt},
-    core/.style={circle,draw=crisporange,fill=crisporange,text=white,font=\bfseries\normalsize,minimum size=2.3cm}
+    every node/.style={font=\footnotesize,align=center,text=black},
+    phase/.style={circle,draw=black!80,fill=black!5,minimum size=2.1cm,inner sep=2pt},
+    core/.style={circle,draw=black,thick,fill=black!12,text=black,font=\bfseries\normalsize,minimum size=2.3cm}
 ]
     \node[core] (center) {CRISP-DM};
     \node[phase] (bu) at (90:3.0cm) {Business\\Understanding};
@@ -199,12 +189,12 @@ Pelaksanaan pekerjaan mengadopsi metodologi \textbf{CRISP-DM (\textit{Cross-Indu
     \node[phase] (ev) at (-150:3.0cm) {Evaluation};
     \node[phase] (de) at (150:3.0cm) {Deployment};
 
-    \draw[->,>=Stealth,iterablue,thick] (bu) to[bend left=18] (du);
-    \draw[->,>=Stealth,iterablue,thick] (du) to[bend left=18] (dp);
-    \draw[->,>=Stealth,iterablue,thick] (dp) to[bend left=18] (mo);
-    \draw[->,>=Stealth,iterablue,thick] (mo) to[bend left=18] (ev);
-    \draw[->,>=Stealth,iterablue,thick] (ev) to[bend left=18] (de);
-    \draw[->,>=Stealth,iterablue,thick] (de) to[bend left=18] (bu);
+    \draw[->,>=Stealth,black!80,thick] (bu) to[bend left=18] (du);
+    \draw[->,>=Stealth,black!80,thick] (du) to[bend left=18] (dp);
+    \draw[->,>=Stealth,black!80,thick] (dp) to[bend left=18] (mo);
+    \draw[->,>=Stealth,black!80,thick] (mo) to[bend left=18] (ev);
+    \draw[->,>=Stealth,black!80,thick] (ev) to[bend left=18] (de);
+    \draw[->,>=Stealth,black!80,thick] (de) to[bend left=18] (bu);
 \end{tikzpicture}
 \caption{Metodologi CRISP-DM dalam Pelaksanaan Proyek}
 \label{fig:crispdm}
@@ -259,13 +249,13 @@ Kebutuhan komputasi utama berupa CPU standar dengan konsumsi memori di bawah $51
 \label{tab:tim}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{lllp{5.0cm}}
+\begin{tabular}{lllp{4.4cm}}
 \toprule
 \textbf{Nama Anggota} & \textbf{NIM} & \textbf{Peran} & \textbf{Tanggung Jawab Utama} \\
 \midrule
-Desman Halawa & [NIM 1] & [Lead / ML] & Arsitektur pipeline, model LightGBM, API, \& tes \\
-\text{[Nama Mahasiswa 2]} & [NIM 2] & [Data Eng.] & Data mentah, imputasi, CCF, \& skema DB \\
-\text{[Nama Mahasiswa 3]} & [NIM 3] & [UI \& Dok.] & Grafik evaluasi, dashboard UI, \& laporan \\
+Desman Velius Halawa & 123450114 & Lead / ML & Arsitektur pipeline, model LightGBM, API, \& tes \\
+Vania Claresta & 123450029 & Data Eng. & Data mentah, imputasi, CCF, \& skema DB \\
+Zahra Putri Salsabilla & 123450026 & UI \& Dok. & Grafik evaluasi, dashboard UI, \& laporan \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -407,8 +397,8 @@ Seluruh pipeline produksi dirangkai dengan Python 3.12, FastAPI, Uvicorn, SQLAlc
 \centering
 \begin{tikzpicture}[
     node distance=0.6cm and 0.65cm,
-    box/.style={rectangle,draw=iterablue!70,fill=nodeblue,rounded corners=3pt,minimum height=1.1cm,text width=2.45cm,align=center,font=\scriptsize},
-    arr/.style={->,>=Stealth,thick,iterablue}
+    box/.style={rectangle,draw=black!80,fill=black!5,text=black,rounded corners=3pt,minimum height=1.1cm,text width=2.45cm,align=center,font=\scriptsize},
+    arr/.style={->,>=Stealth,thick,black!80}
 ]
     \node[box] (csv) {Buffer Data\\13 Baris};
     \node[box,right=of csv] (feat) {Lag Engine\\(31 Fitur)};

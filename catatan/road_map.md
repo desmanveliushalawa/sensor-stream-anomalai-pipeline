@@ -89,7 +89,6 @@ Project PSD/
 │   └── app.py                    # Server FastAPI, WebSocket, & /health
 ├── results/                      # Output riset (grafik, metrik JSON, model .txt)
 ├── paper/                        # Draf naskah publikasi jurnal (format IMRAD standar SINTA)
-├── archive/                      # Arsip jejak proyek awal (AI4I 2020)
 ├── catatan/                      # Dokumen spesifikasi kebutuhan (SRS) & roadmap
 ├── tests/                        # Skrip pengujian otomatis (pytest)
 ├── requirements.txt              # Daftar pustaka Python terverifikasi
