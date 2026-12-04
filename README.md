@@ -38,12 +38,12 @@ Binance Spot WebSocket (wss://data-stream.binance.vision/stream) / Replay MinIO 
 ### 2. Eksperimen Rekayasa Data (Skenario A–F pada Docker Live)
 | Skenario | Event Valid | DLQ / Dup | Completeness | Throughput | E2E p50 / p95 (ms) | Catatan |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **A** (`1 consumer`, Replay `1x`) | `240` | `0 / 0` | `100,00%` | `10,44 eps` | `375,0 / 976,2` | Baseline latensi rendah (`db p50 = 22,57 ms`) |
-| **B** (`1 consumer`, Replay `10x`) | `1.200` | `0 / 0` | `100,00%` | `70,56 eps` | `521,5 / 803,0` | Stabil pada burst 10x |
-| **C** (`2 consumers`, Replay `10x`) | `1.800` | `0 / 0` | `100,00%` | `80,16 eps` | `582,0 / 1.054,3` | `db p50` turun dari `297,08 ms` ke `146,47 ms` |
-| **D** (`3 consumers`, Replay `50x`) | `3.600` | `9 / 0` | `100,00%` | `149,94 eps` | `3.448,0 / 8.993,0` | `6` DLQ producer + `3` DLQ consumer terisolasi |
-| **E** (*Consumer Restart*) | `1.200` | `0 / 0` | `100,00%` | — | Recov `7,716 s` | `500 + 700` event pulih tanpa duplikasi |
-| **F** (*PostgreSQL Down 12s*) | `900` | `0 / 0` | `100,00%` | — | Total `21,808 s` | `4` retry backoff, `0` pesan hilang ke DLQ |
+| **A** (`1 consumer`, Replay `1x`) | `240` | `0 / 0` | `100,00%` | `10,36 eps` | `430,5 / 1.032,3` | Baseline latensi rendah (`db p50 = 28,50 ms`) |
+| **B** (`1 consumer`, Replay `10x`) | `1.200` | `0 / 0` | `100,00%` | `66,59 eps` | `699,0 / 1.197,0` | Stabil pada burst 10x (`db p50 = 341,88 ms`) |
+| **C** (`2 consumers`, Replay `10x`) | `1.800` | `0 / 0` | `100,00%` | `74,13 eps` | `1.485,5 / 3.241,3` | Throughput +11,3%, `db p50 = 480,05 ms` |
+| **D** (`3 consumers`, Replay `50x`) | `3.600` | `9 / 0` | `100,00%` | `114,65 eps` | `5.924,0 / 15.185,1` | `6` DLQ producer + `3` DLQ consumer terisolasi |
+| **E** (*Consumer Restart*) | `1.200` | `0 / 0` | `100,00%` | — | Recov `7,035 s` | `500 + 700` event pulih tanpa duplikasi |
+| **F** (*PostgreSQL Down 12s*) | `900` | `0 / 0` | `100,00%` | — | Total `23,282 s` | `4` retry backoff, `0` pesan hilang ke DLQ |
 
 - **Uji Live Binance WebSocket:** `60/60` event `@aggTrade` nyata tersimpan end-to-end ke PostgreSQL & MinIO (`538` objek Parquet terpartisi Hive).
 
@@ -52,11 +52,11 @@ Split kronologis `60% / 20% / 20%` (`Train = 155.499`, `Val = 51.833`, `Test = 5
 
 | Model | PR-AUC | ROC-AUC | F1 | POD (Recall) | CSI | Brier Score |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `Persistence_Rule` | `0,5403` | `0,8458` | `0,5318` | `0,5374` | `0,3622` | `0,0897` |
-| `Logistic_Regression_L2` | `0,6428` | `0,8805` | `0,5953` | `0,5978` | `0,4238` | `0,0772` |
-| `LightGBM_Classifier` | `0,6409` | `0,8859` | `0,5894` | `0,6371` | `0,4178` | `0,0763` |
+| `Persistence_Rule` | `0,5550` | `0,8490` | `0,5440` | `0,5487` | `0,3736` | `0,0912` |
+| `Logistic_Regression_L2` | `0,6534` | `0,8833` | `0,6074` | `0,6086` | `0,4362` | `0,0787` |
+| `LightGBM_Classifier` | `0,6519` | `0,8878` | `0,5958` | `0,6018` | `0,4243` | `0,0781` |
 
-- *Random-Label Sanity Check:* `val PR-AUC = 0,0280` (vs base rate `0,0293`), `ROC-AUC = 0,4670` (bebas *data leakage*).
+- *Random-Label Sanity Check:* `val PR-AUC = 0,0430` (vs base rate `0,0296`), `ROC-AUC = 0,4805` (bebas *data leakage*).
 
 ---
 

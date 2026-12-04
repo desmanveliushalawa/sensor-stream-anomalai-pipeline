@@ -4,7 +4,8 @@
 \usepackage[T1]{fontenc}
 \usepackage[indonesian]{babel}
 \usepackage[top=3cm,bottom=3cm,left=3.5cm,right=3cm]{geometry}
-\usepackage{amsmath,amssymb}
+\usepackage{amsmath}
+\usepackage{newtxtext,newtxmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
@@ -100,23 +101,18 @@
 \thispagestyle{empty}
 \centering
 \vspace*{0.8cm}
-{\Large\bfseries LAPORAN PROYEK SAINS DATA \par}
-\vspace{1.2cm}
-{\LARGE\bfseries PENGEMBANGAN PIPELINE EVENT-DRIVEN STREAMING UNTUK AKUISISI, PEMROSESAN, PENYIMPANAN, MONITORING, DAN DETEKSI DINI LONJAKAN VOLATILITAS DATA TRANSAKSI KRIPTO REAL-TIME \par}
+{\large\bfseries LAPORAN PROYEK SAINS DATA \par}
+\vspace{1.0cm}
+{\fontsize{13.5}{17}\selectfont\bfseries PENGEMBANGAN PIPELINE EVENT-DRIVEN STREAMING UNTUK AKUISISI, PEMROSESAN, PENYIMPANAN, MONITORING, DAN DETEKSI DINI LONJAKAN VOLATILITAS DATA TRANSAKSI KRIPTO REAL-TIME \par}
 \vspace{1.8cm}
-{\large Disusun Oleh: \par}
+{\normalsize Disusun Oleh: \par}
 \vspace{0.5cm}
-\begin{tabular}{@{} L{6.5cm} C{4.0cm} @{}}
-\toprule
-\textbf{Nama Mahasiswa} & \textbf{NIM} \\
-\midrule
-Desman Velius Halawa & 123450114 \\
-Vania Claresta & 123450029 \\
-Zahra Putri Salsabilla & 123450026 \\
-\bottomrule
-\end{tabular}
+{\normalsize
+Desman Velius Halawa \hspace{0.4cm} (123450114) \\[4pt]
+Vania Claresta \hspace{0.4cm} (123450029) \\[4pt]
+Zahra Putri Salsabilla \hspace{0.4cm} (123450026) \par}
 \vfill
-{\large\bfseries PROGRAM STUDI SAINS DATA \\
+{\normalsize\bfseries PROGRAM STUDI SAINS DATA \\
 FAKULTAS SAINS \\
 INSTITUT TEKNOLOGI SUMATERA (ITERA) \\
 LAMPUNG SELATAN \\
@@ -128,13 +124,13 @@ LAMPUNG SELATAN \\
 \thispagestyle{empty}
 \addcontentsline{toc}{chapter}{ABSTRAK}
 
-Pertumbuhan volume perdagangan aset kripto menuntut infrastruktur rekayasa data (\textit{Data Engineering}) yang mampu menangani aliran transaksi berfrekuensi tinggi secara deterministik, tahan kegagalan (\textit{fault-tolerant}), bebas duplikasi, dan teraudit secara kualitas data sebelum dikonsumsi oleh analitik maupun pemodelan \textit{machine learning}. Proyek ini merancang, mengimplementasikan, dan menguji secara empiris sebuah \textit{platform streaming} kripto berbasis arsitektur \textit{event-driven} dengan komposisi \textbf{85\% Data Engineering} dan \textbf{15\% komponen Machine Learning terukur} sebagai modul peringatan dini (\textit{early warning}).
+Pertumbuhan volume perdagangan aset kripto menuntut infrastruktur rekayasa data (\textit{Data Engineering}) yang mampu menangani aliran transaksi berfrekuensi tinggi secara deterministik, tahan kegagalan (\textit{fault-tolerant}), bebas duplikasi, dan teraudit secara kualitas data sebelum dikonsumsi oleh analitik maupun pemodelan \textit{machine learning}. Proyek ini merancang, mengimplementasikan, dan menguji secara empiris sebuah \textit{platform streaming} kripto berbasis arsitektur \textit{event-driven} dengan komposisi 85\% Data Engineering dan 15\% komponen Machine Learning terukur sebagai modul peringatan dini (\textit{early warning}).
 
 Sistem mengakuisisi aliran transaksi \texttt{@aggTrade} untuk \texttt{BTCUSDT}, \texttt{ETHUSDT}, dan \texttt{SOLUSDT} dari Binance Public WebSocket (\nolinkurl{wss://data-stream.binance.vision/stream}) serta mendukung \textit{replay} historis terkendali (\texttt{1x}, \texttt{10x}, \texttt{50x}) dari Data Lake MinIO melalui \textit{message broker} Redpanda berpartisi kunci simbol (\texttt{6} partisi per topik) yang dilengkapi topik \textit{Dead-Letter Queue} (\texttt{crypto.trades.dlq.v1}). Grup \textit{consumer} paralel mengagregasi transaksi ke jendela \textit{tumbling} 1-menit UTC berbasis \textit{event-time} dengan \textit{grace period} \texttt{5 detik}, menyimpan data mentah ke MinIO dalam format Parquet berpartisi Hive (\nolinkurl{date/symbol/hour}), melakukan \textit{upsert} idempoten ke PostgreSQL (\texttt{INSERT ... ON CONFLICT}), memvalidasi aturan kualitas data, mengekspor metrik ke Prometheus/Grafana, serta mengintegrasikan job rekonsiliasi batch harian Apache Airflow terhadap REST API historis Binance (\nolinkurl{data-api.binance.vision}).
 
-Pengujian sistem skala penuh pada kontainer Docker membuktikan kelengkapan data \texttt{100,00\%} dengan tingkat duplikasi \texttt{0,00\%} di seluruh skenario A--F: \textit{throughput} terukur mencapai \texttt{10,44 eps} (\texttt{1x}), \texttt{70,56 eps} (\texttt{10x}, 1 consumer), \texttt{80,16 eps} (\texttt{10x}, 2 consumer), hingga \texttt{149,94 eps} (\texttt{50x}, 3 consumer dengan 9 pesan rusak terisolasi ke DLQ: 6 pada producer dan 3 pada consumer), pemulihan \textit{restart consumer} tanpa duplikasi dalam \texttt{7,716 detik}, serta ketahanan pemadaman PostgreSQL selama \texttt{12 detik} melalui \texttt{4} kali \textit{retry backoff} (\texttt{21,808 detik} total) dengan \texttt{0} kehilangan pesan maupun pembuangan ke DLQ. Pada sisi Sains Data (15\%), klasifikasi biner lonjakan volatilitas 5 menit mendatang (\texttt{LightGBM Classifier}) pada dataset \texttt{BTCUSDT} 180 hari (\texttt{259.200} bar lengkap \texttt{100,00\%}; split kronologis 60/20/20 dengan \texttt{PURGE\_GAP = 5} menit) memperoleh \texttt{PR-AUC = 0,6409}, \texttt{ROC-AUC = 0,8859}, dan \texttt{Brier Score = 0,0763} pada \textit{test set} terkunci (\texttt{n = 51.824}), melampaui baseline \textit{Persistence Rule} (\texttt{PR-AUC = 0,5403}, \texttt{ROC-AUC = 0,8458}) serta lulus uji \textit{random-label sanity check} (\texttt{PR-AUC = 0,0280}). Antarmuka monitoring FastAPI + WebSocket (\nolinkurl{/ws}) juga tervalidasi tanpa galat konsol maupun \textit{horizontal overflow} pada resolusi desktop, tablet, dan seluler.
+Pengujian sistem skala penuh pada kontainer Docker membuktikan kelengkapan data \texttt{100,00\%} dengan tingkat duplikasi \texttt{0,00\%} di seluruh skenario A--F: \textit{throughput} terukur mencapai \texttt{10,36 eps} (\texttt{1x}), \texttt{66,59 eps} (\texttt{10x}, 1 consumer), \texttt{74,13 eps} (\texttt{10x}, 2 consumer), hingga \texttt{114,65 eps} (\texttt{50x}, 3 consumer dengan 9 pesan rusak terisolasi ke DLQ: 6 pada producer dan 3 pada consumer), pemulihan \textit{restart consumer} tanpa duplikasi dalam \texttt{7,035 detik}, serta ketahanan pemadaman PostgreSQL selama \texttt{12 detik} melalui \texttt{4} kali \textit{retry backoff} (\texttt{23,282 detik} total) dengan \texttt{0} kehilangan pesan maupun pembuangan ke DLQ. Pada sisi Sains Data (15\%), klasifikasi biner lonjakan volatilitas 5 menit mendatang (\texttt{LightGBM Classifier}) pada dataset \texttt{BTCUSDT} 180 hari (\texttt{259.200} bar lengkap \texttt{100,00\%}; split kronologis 60/20/20 dengan \texttt{PURGE\_GAP = 5} menit) memperoleh \texttt{PR-AUC = 0,6519}, \texttt{ROC-AUC = 0,8878}, dan \texttt{Brier Score = 0,0781} pada \textit{test set} terkunci (\texttt{n = 51.824}), melampaui baseline \textit{Persistence Rule} (\texttt{PR-AUC = 0,5550}, \texttt{ROC-AUC = 0,8490}) serta lulus uji \textit{random-label sanity check} (\texttt{PR-AUC = 0,0430}). Antarmuka monitoring FastAPI + WebSocket (\nolinkurl{/ws}) juga tervalidasi tanpa galat konsol maupun \textit{horizontal overflow} pada resolusi desktop, tablet, dan seluler.
 
-\textbf{Kata Kunci:} \textit{Event-Driven Architecture}, Redpanda, MinIO Data Lake, PostgreSQL Idempoten, Event-Time Watermark, Data Quality SLA, Deteksi Lonjakan Volatilitas, LightGBM.
+Kata Kunci: \textit{Event-Driven Architecture}, Redpanda, MinIO Data Lake, PostgreSQL Idempoten, Event-Time Watermark, Data Quality SLA, Deteksi Lonjakan Volatilitas, LightGBM.
 
 % ==================== DAFTAR ISI, GAMBAR, TABEL ====================
 \newpage
@@ -203,11 +199,16 @@ Untuk memprediksi kejadian lonjakan (\textit{spike}) kelas minoritas ekstrem, ev
 \section{Arsitektur Platform Streaming End-to-End}
 Sistem dirancang mengikuti alur terdekupel (\textit{decoupled}) dari sumber akuisisi hingga penyajian observabilitas sebagaimana dirangkum dalam alur data berikut:
 \begin{enumerate}
-  \item \textbf{Sumber Akuisisi Dual-Mode:} Mode \textit{Live} terhubung melalui TLS WebSocket ke \nolinkurl{wss://data-stream.binance.vision/stream} untuk menerima aliran \textit{tick} \texttt{@aggTrade} dari \texttt{BTCUSDT}, \texttt{ETHUSDT}, dan \texttt{SOLUSDT}; Mode \textit{Replay} membaca dataset Parquet dari bucket MinIO (\texttt{crypto-lake}) untuk memutar ulang skenario laju \texttt{1x}, \texttt{10x}, maupun burst \texttt{50x} secara deterministik menggunakan pengendali laju berbasis \textit{wall-clock}.
-  \item \textbf{Data Producer (\nolinkurl{src/streaming/producer.py}):} Melakukan \textit{exponential backoff} dengan \textit{jitter} bila WebSocket terputus, validasi kontrak skema Pydantic, lalu menerbitkan pesan valid ke topik Redpanda \texttt{crypto.trades.raw.v1} dengan \texttt{key = symbol} (\texttt{6} partisi) dan pesan korup ke topik DLQ \texttt{crypto.trades.dlq.v1}.
-  \item \textbf{Consumer Group, Aggregator, dan Dual-Sink (\nolinkurl{src/streaming/consumer.py}):} Sekelompok \textit{worker} (\texttt{1..3} proses/thread paralel) mengonsumsi topik mentah dengan \nolinkurl{enable.auto.commit = False}. Tiap \textit{batch} dituliskan ke \textit{MinIO Bronze Parquet} melalui \texttt{BronzeParquetWriter} (\nolinkurl{flush_batch_size} / interval waktu), diagregasikan ke jendela 1-menit UTC pada \texttt{MinuteBarAggregator} (\texttt{grace\_seconds = 5}), divalidasi oleh modul kualitas data (\nolinkurl{src/quality/validator.py}), lalu disimpan secara idempoten ke 6 tabel PostgreSQL dengan mekanisme \textit{retry/backoff} saat DB tidak terjangkau tanpa pernah membuang pesan valid ke DLQ. Hasil candle, metrik mikrostruktur, dan alarm diterbitkan kembali ke topik \texttt{crypto.bars.1m.v1}, \texttt{crypto.metrics.1m.v1}, dan \texttt{crypto.alerts.v1}.
-  \item \textbf{Batch Reconciliation dan Observabilitas:} Job \nolinkurl{src/reconciliation/daily_reconcile.py} (dikemas sebagai DAG \nolinkurl{reconcile_binance_daily} di \nolinkurl{dags/reconcile_binance_daily.py} untuk jadwal \texttt{00:15 UTC}) membandingkan \texttt{minute\_bars} di PostgreSQL terhadap Binance REST \texttt{klines} dan mengisi bar yang hilang secara idempoten. Metrik \textit{events/sec}, \textit{DLQ}, \textit{late events}, serta histogram latensi \nolinkurl{p50/p95/p99} dipaparkan di port \texttt{9108} untuk di-\textit{scrape} Prometheus dan divisualisasikan pada Grafana.
-  \item \textbf{Lapisan Penyajian Web (\nolinkurl{web/app.py}):} Layanan API FastAPI dan \textit{WebSocket} \nolinkurl{/ws} menyajikan \textit{dashboard} pemantauan \textit{real-time} yang menampilkan pergerakan \texttt{Close} vs \texttt{VWAP}, \nolinkurl{Taker Buy-Sell Imbalance}, skor ML 5 menit, SLA kualitas data, serta log insiden.
+  \item Sumber Akuisisi Dual-Mode\\
+  Mode \textit{Live} terhubung melalui TLS WebSocket ke \nolinkurl{wss://data-stream.binance.vision/stream} untuk menerima aliran \textit{tick} \texttt{@aggTrade} dari \texttt{BTCUSDT}, \texttt{ETHUSDT}, dan \texttt{SOLUSDT}; Mode \textit{Replay} membaca dataset Parquet dari bucket MinIO (\texttt{crypto-lake}) untuk memutar ulang skenario laju \texttt{1x}, \texttt{10x}, maupun burst \texttt{50x} secara deterministik menggunakan pengendali laju berbasis \textit{wall-clock}.
+  \item Data Producer (\nolinkurl{src/streaming/producer.py})\\
+  Melakukan \textit{exponential backoff} dengan \textit{jitter} bila WebSocket terputus, validasi kontrak skema Pydantic, lalu menerbitkan pesan valid ke topik Redpanda \texttt{crypto.trades.raw.v1} dengan \texttt{key = symbol} (\texttt{6} partisi) dan pesan korup ke topik DLQ \texttt{crypto.trades.dlq.v1}.
+  \item Consumer Group, Aggregator, dan Dual-Sink (\nolinkurl{src/streaming/consumer.py})\\
+  Sekelompok \textit{worker} (\texttt{1..3} proses/thread paralel) mengonsumsi topik mentah dengan \nolinkurl{enable.auto.commit = False}. Tiap \textit{batch} dituliskan ke \textit{MinIO Bronze Parquet} melalui \texttt{BronzeParquetWriter} (\nolinkurl{flush_batch_size} / interval waktu), diagregasikan ke jendela 1-menit UTC pada \texttt{MinuteBarAggregator} (\texttt{grace\_seconds = 5}), divalidasi oleh modul kualitas data (\nolinkurl{src/quality/validator.py}), lalu disimpan secara idempoten ke 6 tabel PostgreSQL dengan mekanisme \textit{retry/backoff} saat DB tidak terjangkau tanpa pernah membuang pesan valid ke DLQ. Hasil candle, metrik mikrostruktur, dan alarm diterbitkan kembali ke topik \texttt{crypto.bars.1m.v1}, \texttt{crypto.metrics.1m.v1}, dan \texttt{crypto.alerts.v1}.
+  \item Batch Reconciliation dan Observabilitas\\
+  Job \nolinkurl{src/reconciliation/daily_reconcile.py} (dikemas sebagai DAG \nolinkurl{reconcile_binance_daily} di \nolinkurl{dags/reconcile_binance_daily.py} untuk jadwal \texttt{00:15 UTC}) membandingkan \texttt{minute\_bars} di PostgreSQL terhadap Binance REST \texttt{klines} dan mengisi bar yang hilang secara idempoten. Metrik \textit{events/sec}, \textit{DLQ}, \textit{late events}, serta histogram latensi \nolinkurl{p50/p95/p99} dipaparkan di port \texttt{9108} untuk di-\textit{scrape} Prometheus dan divisualisasikan pada Grafana.
+  \item Lapisan Penyajian Web (\nolinkurl{web/app.py})\\
+  Layanan API FastAPI dan \textit{WebSocket} \nolinkurl{/ws} menyajikan \textit{dashboard} pemantauan \textit{real-time} yang menampilkan pergerakan \texttt{Close} vs \texttt{VWAP}, \nolinkurl{Taker Buy-Sell Imbalance}, skor ML 5 menit, SLA kualitas data, serta log insiden.
 \end{enumerate}
 
 \section{Kontrak Skema, Event-Time, dan Aturan Kualitas Data}
@@ -224,14 +225,17 @@ dengan $\epsilon = 10^{-12}$ untuk mencegah pembagian nol. Engine pemantauan ber
 \section{Metodologi Komponen ML Deteksi Lonjakan Volatilitas (15\%)}
 Dataset historis 180 hari (\texttt{259.200} bar 1-menit per simbol) diakuisisi dari \nolinkurl{https://data-api.binance.vision/api/v3/klines} dan diaudit menggunakan DuckDB dan Pandas pada grid UTC penuh. Untuk mencegah kebocoran informasi (\textit{data leakage}), proyek menegakkan tiga pengendali keras:
 \begin{enumerate}
-  \item \textbf{Single Feature Contract (\nolinkurl{de_vol_v1.0.0}):} Sebanyak 21 fitur kausal (lag \& rolling realized variance 1m/5m/15m/30m, varians Parkinson, rasio volume 30m, intensitas transaksi, Taker Imbalance, spread VWAP dalam bps, pengkodean siklikal jam UTC $\sin/\cos$, serta lag-1 \nolinkurl{eth_rvar_1m} dan \nolinkurl{sol_rvar_1m}) dibangun di \nolinkurl{src/features/microstructure_features.py} dengan batas \nolinkurl{as_of_timestamp} yang menjamin kesetaraan numerik modul batch vs \textit{online streaming} (\texttt{rtol = 1e-8}).
-  \item \textbf{Definisi Target \& Split Kronologis:} Target biner mengukur apakah jumlah varians terealisasi 5 menit ke depan melampaui persentil ke-95 himpunan pelatihan:
+  \item Single Feature Contract (\nolinkurl{de_vol_v1.0.0})\\
+  Sebanyak 21 fitur kausal (lag \& rolling realized variance 1m/5m/15m/30m, varians Parkinson, rasio volume 30m, intensitas transaksi, Taker Imbalance, spread VWAP dalam bps, pengkodean siklikal jam UTC $\sin/\cos$, serta lag-1 \nolinkurl{eth_rvar_1m} dan \nolinkurl{sol_rvar_1m}) dibangun di \nolinkurl{src/features/microstructure_features.py} dengan batas \nolinkurl{as_of_timestamp} yang menjamin kesetaraan numerik modul batch vs \textit{online streaming} (\texttt{rtol = 1e-8}).
+  \item Definisi Target dan Split Kronologis\\
+  Target biner mengukur apakah jumlah varians terealisasi 5 menit ke depan melampaui persentil ke-95 himpunan pelatihan:
   \begin{equation}
   \text{RVAR}_{t,5} = \sum_{i=1}^{5} r_{t+i}^2, \qquad
   Y_{t,5}^{\text{vol}} = \mathbf{1}\!\left(\text{RVAR}_{t,5} > Q_{0.95}^{\text{train}}(\text{RVAR}_{\cdot,5})\right)
   \end{equation}
-  Data diurutkan kronologis tanpa pengacakan menjadi \textbf{60\% Train (\texttt{155.499}), 20\% Validation (\texttt{51.833}), dan 20\% Test terkunci (\texttt{51.824})} yang dipisahkan oleh \texttt{PURGE\_GAP = 5} menit antar-partisi agar jendela target 5-menit tidak pernah tumpang tindih lintas partisi. Nilai $Q_{0.95}^{\text{train}} = 4,964618 \times 10^{-6}$ dan \texttt{StandardScaler} di-\textit{fit} secara eksklusif di set Train.
-  \item \textbf{Pembandingan Model \& Uji Kewajaran:} Model \texttt{LightGBM Classifier} dibandingkan terhadap \texttt{Persistence Rule} (berbasis \nolinkurl{rvar_roll_mean_5m}) dan \nolinkurl{Logistic Regression (L2)} menggunakan \texttt{PR-AUC}, \texttt{ROC-AUC}, \texttt{F1-Score}, \texttt{POD}, \texttt{FAR}, \texttt{CSI}, dan \texttt{Brier Score}, disertai \textit{Random-Label Sanity Check} untuk memastikan ketiadaan kebocoran label.
+  Data diurutkan kronologis tanpa pengacakan menjadi 60\% Train (\texttt{155.499}), 20\% Validation (\texttt{51.833}), dan 20\% Test terkunci (\texttt{51.824}) yang dipisahkan oleh \texttt{PURGE\_GAP = 5} menit antar-partisi agar jendela target 5-menit tidak pernah tumpang tindih lintas partisi. Nilai $Q_{0.95}^{\text{train}} = 4,951515 \times 10^{-6}$ dan \texttt{StandardScaler} di-\textit{fit} secara eksklusif di set Train.
+  \item Pembandingan Model dan Uji Kewajaran\\
+  Model \texttt{LightGBM Classifier} dibandingkan terhadap \texttt{Persistence Rule} (berbasis \nolinkurl{rvar_roll_mean_5m}) dan \nolinkurl{Logistic Regression (L2)} menggunakan \texttt{PR-AUC}, \texttt{ROC-AUC}, \texttt{F1-Score}, \texttt{POD}, \texttt{FAR}, \texttt{CSI}, dan \texttt{Brier Score}, disertai \textit{Random-Label Sanity Check} untuk memastikan ketiadaan kebocoran label.
 \end{enumerate}
 
 % ==================== BAB IV ====================
@@ -249,10 +253,14 @@ Pada lapisan \textit{storage} objek MinIO (\texttt{crypto-lake}), kelas \texttt{
 \section{Implementasi Consumer Tahan Gagal \& Hydrated ML Inference}
 Beberapa tantangan rekayasa krusial yang diselesaikan selama tahap implementasi dan pengujian meliputi:
 \begin{enumerate}
-  \item \textbf{Inisialisasi Watermark Event Pertama:} Pada awal pengembangan ditemukan galat \texttt{KeyError} saat event pertama untuk simbol baru masuk sebelum \textit{dictionary} \nolinkurl{max_event_time_ms} terisi; hal tersebut diselesaikan melalui \nolinkurl{cur_max = max(self.max_event_time_ms.get(sym, ev_ms), ev_ms)}.
-  \item \textbf{Ketahanan Putus Basis Data (\nolinkurl{_persist_batch_with_retry}):} Kesalahan transien \texttt{OperationalError}/\texttt{SQLAlchemyError} ditangani dengan \textit{rollback} transaksi dan \textit{exponential backoff} (\texttt{0.5s} hingga \texttt{5.0s}) sebelum melakukan \textit{commit offset} Redpanda, tanpa menjatuhkan event valid ke DLQ.
-  \item \textbf{Hidrasi Riwayat Cold-Start, Fitur Lintas Aset Online, \& Ketahanan API:} Karena model ML \texttt{LightGBM} membutuhkan riwayat minimal \texttt{35} bar tertutup (\nolinkurl{MINIMUM_HISTORY_BARS = 35}), \textit{consumer} memuat hingga \texttt{45} candle terakhir per simbol dari tabel \texttt{minute\_bars} pada saat inisialisasi (\nolinkurl{_hydrate_bar_buffers}) dan menyuplai fitur lintas aset \nolinkurl{eth_rvar_lag1} serta \nolinkurl{sol_rvar_lag1} secara online agar skor probabilitas 5-menit langsung aktif setelah \textit{restart}. Validasi skema juga menolak nilai non-finit (\texttt{NaN}/\texttt{Inf}), metrik \textit{consumer lag} dibaca dari cache watermark broker (\nolinkurl{cached=True}) untuk menghindari lonjakan RPC broker, dan layanan \texttt{FastAPI} menegakkan \textit{allowlist} simbol, batas \texttt{limit <= 500}, \textit{security headers}, serta penanganan degradasi basis data (\texttt{HTTP 503} pada \nolinkurl{/health}).
-  \item \textbf{Stabilitas Eksekusi Terintegrasi Windows ABI:} Pengujian gabungan DuckDB, Scikit-Learn, dan LightGBM \texttt{4.7.0} pada Windows menunjukkan keharusan inisialisasi \texttt{lightgbm} dengan \nolinkurl{KMP_DUPLICATE_LIB_OK=TRUE} sebelum pustaka matriks/OpenBLAS lain di dalam sesi \texttt{pytest} agar memori C++ \texttt{LGBM\_DatasetSetField} tetap stabil.
+  \item Inisialisasi Watermark Event Pertama\\
+  Pada awal pengembangan ditemukan galat \texttt{KeyError} saat event pertama untuk simbol baru masuk sebelum \textit{dictionary} \nolinkurl{max_event_time_ms} terisi; hal tersebut diselesaikan melalui \nolinkurl{cur_max = max(self.max_event_time_ms.get(sym, ev_ms), ev_ms)}.
+  \item Ketahanan Putus Basis Data (\nolinkurl{_persist_batch_with_retry})\\
+  Kesalahan transien \texttt{OperationalError}/\texttt{SQLAlchemyError} ditangani dengan \textit{rollback} transaksi dan \textit{exponential backoff} (\texttt{0.5s} hingga \texttt{5.0s}) sebelum melakukan \textit{commit offset} Redpanda, tanpa menjatuhkan event valid ke DLQ.
+  \item Hidrasi Riwayat Cold-Start, Fitur Lintas Aset Online, dan Ketahanan API\\
+  Karena model ML \texttt{LightGBM} membutuhkan riwayat minimal \texttt{35} bar tertutup (\nolinkurl{MINIMUM_HISTORY_BARS = 35}), \textit{consumer} memuat hingga \texttt{45} candle terakhir per simbol dari tabel \texttt{minute\_bars} pada saat inisialisasi (\nolinkurl{_hydrate_bar_buffers}) dan menyuplai fitur lintas aset \nolinkurl{eth_rvar_lag1} serta \nolinkurl{sol_rvar_lag1} secara online agar skor probabilitas 5-menit langsung aktif setelah \textit{restart}. Validasi skema juga menolak nilai non-finit (\texttt{NaN}/\texttt{Inf}), metrik \textit{consumer lag} dibaca dari cache watermark broker (\nolinkurl{cached=True}) untuk menghindari lonjakan RPC broker, dan layanan \texttt{FastAPI} menegakkan \textit{allowlist} simbol, batas \texttt{limit <= 500}, \textit{security headers}, serta penanganan degradasi basis data (\texttt{HTTP 503} pada \nolinkurl{/health}).
+  \item Stabilitas Eksekusi Terintegrasi Windows ABI\\
+  Pengujian gabungan DuckDB, Scikit-Learn, dan LightGBM \texttt{4.7.0} pada Windows menunjukkan keharusan inisialisasi \texttt{lightgbm} dengan \nolinkurl{KMP_DUPLICATE_LIB_OK=TRUE} sebelum pustaka matriks/OpenBLAS lain di dalam sesi \texttt{pytest} agar memori C++ \texttt{LGBM\_DatasetSetField} tetap stabil.
 \end{enumerate}
 
 \section{Pengujian Otomatis (Pytest) dan CI Workflow}
@@ -263,7 +271,7 @@ Rangkaian pengujian otomatis pada \nolinkurl{tests/test_pipeline.py} mencakup \t
 \thispagestyle{empty}
 
 \section{Audit Kualitas Data Historis 180 Hari}
-Audit terhadap data historis Binance REST \texttt{klines} periode 180 hari UTC (\nolinkurl{src/data/audit_klines.py}) mengonfirmasi bahwa seluruh tiga pasangan aset memiliki kelengkapan sempurna tanpa cacat struktural sebagaimana ditunjukkan pada Tabel \ref{tab:audit_data}.
+Audit terhadap data historis Binance REST \texttt{klines} periode 180 hari UTC (\nolinkurl{src/data/audit_klines.py}, total \texttt{777.600} bar gabungan lintas tiga aset) mengonfirmasi bahwa seluruh pasangan kripto memiliki kelengkapan sempurna (\texttt{0} menit hilang), \texttt{0} baris duplikat, \texttt{0} baris non-monoton, serta \texttt{0} pelanggaran relasi OHLC maupun volume \textit{taker} melebihi total volume sebagaimana dirangkum pada Tabel \ref{tab:audit_data}. Dataset terkalibrasi lintas aset (\texttt{259.200} baris sejajar) selanjutnya diekspor ke berkas Parquet terkompresi sebagai sumber latih model ML bebas kebocoran.
 
 \begin{table}[H]
 \centering
@@ -289,16 +297,16 @@ Keenam skenario benchmark (\nolinkurl{src/experiments/run_benchmarks.py}) diekse
 \caption{Hasil Benchmark Pipeline Streaming pada Skenario A--F}
 \label{tab:de_scenarios}
 \footnotesize
-\begin{tabular}{@{} L{3.0cm} C{1.3cm} C{1.4cm} C{1.5cm} C{1.4cm} C{1.7cm} C{2.2cm} @{}}
+\begin{tabular}{@{} L{2.8cm} C{1.1cm} C{1.2cm} C{1.2cm} C{1.2cm} C{1.3cm} C{1.3cm} C{2.1cm} @{}}
 \toprule
-\textbf{Skenario} & \textbf{Event Valid} & \textbf{DLQ / Dup} & \textbf{Komplet (\%)} & \textbf{Tput (eps)} & \textbf{E2E p50 (ms)} & \textbf{E2E p95 / p99 (ms)} \\
+\textbf{Skenario} & \textbf{Event Valid} & \textbf{DLQ / Dup} & \textbf{Komplet (\%)} & \textbf{Tput (eps)} & \textbf{DB p50 (ms)} & \textbf{E2E p50 (ms)} & \textbf{E2E p95 / p99 (ms)} \\
 \midrule
-A (1c, Replay 1x) & 240 & 0 / 0 & 100,00 & 10,44 & 375,0 & 976,2 / 1.514,19 \\
-B (1c, Replay 10x) & 1.200 & 0 / 0 & 100,00 & 70,56 & 521,5 & 803,0 / 878,0 \\
-C (2c, Replay 10x) & 1.800 & 0 / 0 & 100,00 & 80,16 & 582,0 & 1.054,3 / 1.249,59 \\
-D (3c, Replay 50x) & 3.600 & 9 / 0 & 100,00 & 149,94 & 3.448,0 & 8.993,0 / 10.028,0 \\
-E (Restart Group) & 1.200 & 0 / 0 & 100,00 & -- & -- & Recov: 7,716 s \\
-F (DB Down 12s) & 900 & 0 / 0 & 100,00 & -- & -- & 4 Retry (21,808 s) \\
+A (1c, Replay 1x) & 240 & 0 / 0 & 100,00 & 10,36 & 28,50 & 430,5 & 1.032,3 / 1.564,4 \\
+B (1c, Replay 10x) & 1.200 & 0 / 0 & 100,00 & 66,59 & 341,88 & 699,0 & 1.197,0 / 1.295,0 \\
+C (2c, Replay 10x) & 1.800 & 0 / 0 & 100,00 & 74,13 & 480,05 & 1.485,5 & 3.241,3 / 3.770,1 \\
+D (3c, Replay 50x) & 3.600 & 9 / 0 & 100,00 & 114,65 & 581,91 & 5.924,0 & 15.185,1 / 16.022,0 \\
+E (Restart Group) & 1.200 & 0 / 0 & 100,00 & -- & -- & -- & Recov: 7,035 s \\
+F (DB Down 12s) & 900 & 0 / 0 & 100,00 & -- & -- & -- & 4 Retry (23,282 s) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -312,28 +320,66 @@ F (DB Down 12s) & 900 & 0 / 0 & 100,00 & -- & -- & 4 Retry (21,808 s) \\
 
 Analisis mendalam terhadap hasil eksperimen DE menunjukkan lima temuan utama:
 \begin{enumerate}
-  \item \textbf{Penskalaan Konkurensi Database \& Fenomena Partition Skew:} Menambah \textit{consumer} dari 1 menjadi 2 pada laju 10x (Skenario B vs C) memangkas median latensi transaksi DB (\texttt{db\_latency p50}) lebih dari setengahnya dari \texttt{297,082 ms} menjadi \texttt{146,473 ms} dengan distribusi kerja \texttt{[1.200, 600]}. Namun pada Skenario D dengan 3 worker dan hanya 3 kunci simbol unik (\texttt{BTCUSDT}, \texttt{ETHUSDT}, \texttt{SOLUSDT}) di atas 6 partisi, fungsi hash penugasan partisi menghasilkan pembagian pemrosesan \texttt{[1.947, 1.656, 0]} (salah satu worker menganggur akibat tabrakan partisi pada \textit{hash} simbol). Hal ini merupakan temuan arsitektural otentik: untuk aset terbatas dengan paralelisme $\ge 3$ worker, kunci partisi komposit atau daftar simbol yang lebih luas diperlukan guna meratakan beban partisi.
-  \item \textbf{Kapasitas Puncak \& Penyaluran DLQ Dual-Side:} Pada burst \texttt{50x} (Skenario D), \textit{throughput} terukur mencapai \texttt{149,94 eps}, sementara total \texttt{9} pesan rusak buatan terisolasi tepat ke topik \texttt{crypto.trades.dlq.v1} (\texttt{6} pesan dari \textit{producer} dan \texttt{3} pesan terinjeksi langsung ke topik mentah yang disaring di \textit{consumer}) tanpa menghentikan konsumen maupun mengurangi kelengkapan \texttt{3.600} event valid (\texttt{100,00\%}).
-  \item \textbf{Zero Duplicate Rate pada Consumer Restart (Skenario E):} Consumer 1 berhenti mendadak setelah mengonsumsi \texttt{500} pesan awal, lalu Consumer 2 pada \textit{group} sama mengambil alih sisa \texttt{700} pesan dalam \texttt{7,716 detik}, menghasilkan tepat \texttt{1.200} baris unik pada \nolinkurl{raw_trade_index} (\texttt{0} duplikasi).
-  \item \textbf{Ketahanan Pemadaman PostgreSQL Nyata (Skenario F):} Menghentikan kontainer \texttt{crypto\_postgres} selama \texttt{12 detik} memicu galat koneksi transien sebanyak \texttt{4} kali (\texttt{db\_retry\_count = 4}). Sesuai desain kontrak error, \textit{worker} menjalankan \textit{exponential backoff}, menyalurkan \texttt{0} pesan ke DLQ selama gangguan, lalu memulihkan seluruh \texttt{900} event valid (\texttt{100,00\%} lengkap) setelah kontainer dinyalakan kembali dalam waktu total \texttt{21,808 detik}.
-  \item \textbf{Uji Live Binance WebSocket \& Rekonsiliasi Batch:} Uji koneksi langsung ke \nolinkurl{wss://data-stream.binance.vision/stream} berhasil mengakuisisi \nolinkurl{60/60} event \texttt{@aggTrade} nyata menembus seluruh rantai ke PostgreSQL (\texttt{total\_stored = 60}). Selanjutnya, pemanggilan \texttt{reconcile\_day} pada jendela uji bersih pasca-benchmark selama 2 jam UTC (\texttt{19:25--21:25 UTC}) mencatat \nolinkurl{streamed_before_backfill = 0}, lalu mendeteksi seluruh \texttt{120} bar kosong per simbol dan mengisi ulang seluruhnya secara idempoten hingga kelengkapan \texttt{100\%} (nilai \nolinkurl{mean_abs_vol_diff = 0,0} mencerminkan tidak adanya bar tumpang-tindih sebelum pengisian ulang pada jendela uji tersebut).
+  \item Penskalaan Throughput, Kontensi Database, dan Partition Skew\\
+  Meningkatkan laju \textit{replay} dan jumlah pekerja menaikkan \textit{throughput} agregat secara konsisten dari \texttt{10,36 eps} (\texttt{A}), \texttt{66,59 eps} (\texttt{B}), \texttt{74,13 eps} (\texttt{C}, naik \texttt{+11,3\%} dibanding 1 \textit{consumer}), hingga puncak \texttt{114,65 eps} pada \texttt{50x} (\texttt{D}). Sebaliknya, peningkatan konkurensi penulisan \textit{upsert} terhadap satu instansi kontainer PostgreSQL memperpanjang median latensi transaksi DB (\texttt{db\_latency p50}) dari \texttt{28,50 ms} (\texttt{A}) menjadi \texttt{341,88 ms} (\texttt{B}), \texttt{480,05 ms} (\texttt{C}), dan \texttt{581,91 ms} (\texttt{D}) akibat kontensi kunci baris serta antrean \textit{micro-batch} (mengakibatkan E2E \texttt{p50 = 5.924,0 ms} dan \texttt{p99 = 16.022,0 ms} pada beban \texttt{50x}, dengan latensi \textit{mean} \texttt{6.893,66 ms} dan maksimum \texttt{26.820,0 ms}). Selain itu, pada Skenario D dengan 3 worker dan hanya 3 kunci simbol unik (\texttt{BTCUSDT}, \texttt{ETHUSDT}, \texttt{SOLUSDT}) di atas 6 partisi, fungsi hash penugasan partisi menghasilkan pembagian penerimaan \texttt{[2.100, 0, 1.503]} (Worker 2 menganggur karena tabrakan partisi pada \textit{hash} simbol, sedangkan selisih \texttt{3} event berasal dari pesan rusak injeksi yang dihitung saat diterima sebelum ditolak ke DLQ). Hal ini menegaskan perlunya kunci partisi komposit atau perluasan daftar simbol apabila paralelisme dinaikkan $\ge 3$ worker.
+  \item Kapasitas Puncak dan Penyaluran DLQ Dual-Side\\
+  Pada burst \texttt{50x} (Skenario D), total \texttt{9} pesan rusak buatan berhasil terisolasi tepat ke topik \texttt{crypto.trades.dlq.v1}---\texttt{6} pesan disaring di sisi \textit{producer} dan \texttt{3} pesan terinjeksi langsung ke topik mentah disaring di sisi \textit{consumer}---tanpa menghentikan konsumen maupun mengurangi kelengkapan \texttt{3.600} event valid (\texttt{100,00\%}, \texttt{900} bar 1-menit lengkap).
+  \item Zero Duplicate Rate pada Consumer Restart (Skenario E)\\
+  Consumer 1 dihentikan setelah mengonsumsi \texttt{500} pesan awal, lalu Consumer 2 pada \textit{consumer group} yang sama mengambil alih sisa \texttt{700} pesan dalam \texttt{7,035 detik}, menghasilkan tepat \texttt{1.200} baris unik pada \nolinkurl{raw_trade_index} dengan \texttt{0} duplikasi.
+  \item Ketahanan Pemadaman PostgreSQL Nyata (Skenario F)\\
+  Menghentikan kontainer \texttt{crypto\_postgres} selama \texttt{12 detik} memicu galat koneksi transien sebanyak \texttt{4} kali (\texttt{db\_retry\_count = 4}). Sesuai desain kontrak error, \textit{worker} menjalankan \textit{exponential backoff}, menyalurkan \texttt{0} pesan ke DLQ selama gangguan, lalu memulihkan seluruh \texttt{900} event valid (\texttt{100,00\%} lengkap) setelah kontainer dinyalakan kembali dalam waktu total \texttt{23,282 detik}.
+  \item Uji Live Binance WebSocket dan Rekonsiliasi Batch\\
+  Uji koneksi langsung ke \nolinkurl{wss://data-stream.binance.vision/stream} berhasil mengakuisisi \texttt{60/60} event \texttt{@aggTrade} nyata menembus seluruh rantai hingga PostgreSQL (\texttt{total\_stored = 60}) serta melengkapi total \texttt{538} objek Snappy Parquet di bucket MinIO. Selanjutnya, evaluasi fungsi \texttt{reconcile\_day} pada jendela uji bersih selama 2 jam UTC (\texttt{2026-12-03 23:52 UTC} hingga \texttt{2026-12-04 01:52 UTC}, Tabel \ref{tab:reconcile_sample}) mendeteksi seluruh \texttt{120} bar kosong per simbol dan mengisinya ulang secara idempoten terhadap REST API historis hingga kelengkapan mencapai \texttt{100,00\%}.
 \end{enumerate}
-
-\section{Evaluasi Komponen Machine Learning (Deteksi Spike 5-Menit)}
-Pelatihan model pada data \texttt{BTCUSDT} 180 hari dilakukan dengan pembagian kronologis \texttt{Train = 155.499} (\texttt{5,00\%} positif), \texttt{Validation = 51.833} (\texttt{2,93\%}), dan \texttt{Test = 51.824} (\texttt{13,55\%}), dipisahkan oleh \texttt{PURGE\_GAP = 5} menit. Tingginya laju positif pada set Test (\texttt{13,55\%}) mencerminkan pergeseran rezim pasar (\textit{regime shift}) menuju periode volatilitas yang lebih aktif dibanding masa pelatihan. Performa seluruh model pada \textit{test set} terkunci disajikan pada Tabel \ref{tab:ml_eval} dan Gambar \ref{fig:ml_eval}.
 
 \begin{table}[H]
 \centering
-\caption{Perbandingan Kinerja Model pada Test Set Terkunci ($n = 51.824$, Positif $= 13,55\%$)}
+\caption{Hasil Uji Rekonsiliasi Batch Terhadap Binance REST Klines (\texttt{23:52--01:52 UTC})}
+\label{tab:reconcile_sample}
+\small
+\begin{tabular}{@{} L{2.2cm} C{2.1cm} C{2.3cm} C{2.1cm} C{2.1cm} C{2.3cm} @{}}
+\toprule
+\textbf{Simbol} & \textbf{Bar Diharapkan} & \textbf{Streamed Sebelum Backfill} & \textbf{Bar Hilang Terdeteksi} & \textbf{Berhasil Backfill} & \textbf{Mean Abs Diff (Vol / Close)} \\
+\midrule
+BTCUSDT & 120 & 0 & 120 & 120 & 0,0 / 0,0 \\
+ETHUSDT & 120 & 0 & 120 & 120 & 0,0 / 0,0 \\
+SOLUSDT & 120 & 0 & 120 & 120 & 0,0 / 0,0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+{\small\noindent\textit{Catatan:} Nilai \texttt{mean\_abs\_vol\_diff = 0,0} dan \texttt{mean\_abs\_close\_diff = 0,0} mencerminkan kondisi jendela uji bersih dengan \nolinkurl{streamed_before_backfill = 0} sebelum pengisian ulang dilakukan.}
+
+\section{Evaluasi Komponen Machine Learning (Deteksi Spike 5-Menit)}
+Pelatihan model pada data \texttt{BTCUSDT} 180 hari dilakukan dengan pembagian kronologis \texttt{Train = 155.499} (\texttt{5,00\%} positif), \texttt{Validation = 51.833} (\texttt{2,96\%}), dan \texttt{Test = 51.824} (\texttt{14,11\%}), dipisahkan oleh \texttt{PURGE\_GAP = 5} menit. Lonjakan laju kelas positif pada set Test (\texttt{14,11\%}, hampir lima kali lipat laju validasi) menunjukkan adanya pergeseran rezim pasar (\textit{regime shift}) menuju periode volatilitas tinggi. Performa metrik klasifikasi dan kalibrasi pada \textit{test set} terkunci disajikan pada Tabel \ref{tab:ml_eval}, matriks kebingungan pada Tabel \ref{tab:ml_cm}, serta visualisasi kurva pada Gambar \ref{fig:ml_eval}.
+
+\begin{table}[H]
+\centering
+\caption{Perbandingan Kinerja Model pada Test Set Terkunci ($n = 51.824$, Positif $= 14,11\%$)}
 \label{tab:ml_eval}
 \footnotesize
 \begin{tabular}{@{} L{3.4cm} C{1.3cm} C{1.4cm} C{1.2cm} C{1.2cm} C{1.2cm} C{1.2cm} C{1.4cm} @{}}
 \toprule
 \textbf{Model} & \textbf{PR-AUC} & \textbf{ROC-AUC} & \textbf{F1} & \textbf{POD} & \textbf{FAR} & \textbf{CSI} & \textbf{Brier} \\
 \midrule
-Persistence Rule & 0,5403 & 0,8458 & 0,5318 & 0,5374 & 0,4736 & 0,3622 & 0,0897 \\
-Logistic Regression (L2) & 0,6428 & 0,8805 & 0,5953 & 0,5978 & 0,4071 & 0,4238 & 0,0772 \\
-LightGBM Classifier & 0,6409 & 0,8859 & 0,5894 & 0,6371 & 0,4517 & 0,4178 & 0,0763 \\
+Persistence Rule & 0,5550 & 0,8490 & 0,5440 & 0,5487 & 0,4606 & 0,3736 & 0,0912 \\
+Logistic Regression (L2) & 0,6534 & 0,8833 & 0,6074 & 0,6086 & 0,3938 & 0,4362 & 0,0787 \\
+LightGBM Classifier & 0,6519 & 0,8878 & 0,5958 & 0,6018 & 0,4101 & 0,4243 & 0,0781 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Matriks Kebingungan (\textit{Confusion Matrix}) pada Test Set Terkunci ($n = 51.824$)}
+\label{tab:ml_cm}
+\footnotesize
+\begin{tabular}{@{} L{3.6cm} C{1.4cm} C{1.4cm} C{1.4cm} C{1.4cm} C{1.5cm} C{1.7cm} @{}}
+\toprule
+\textbf{Model} & \textbf{Cutoff} & \textbf{TP} & \textbf{FP} & \textbf{FN} & \textbf{TN} & \textbf{Precision (\%)} \\
+\midrule
+Persistence Rule & 0,3678 & 4.013 & 3.427 & 3.300 & 41.084 & 53,94 \\
+Logistic Regression (L2) & 0,1756 & 4.451 & 2.891 & 2.862 & 41.620 & 60,62 \\
+LightGBM Classifier & 0,2340 & 4.401 & 3.060 & 2.912 & 41.451 & 58,99 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -345,10 +391,20 @@ LightGBM Classifier & 0,6409 & 0,8859 & 0,5894 & 0,6371 & 0,4517 & 0,4178 & 0,07
 \label{fig:ml_eval}
 \end{figure}
 
-Baik \texttt{LightGBM Classifier} (\texttt{PR-AUC = 0,6409}, \texttt{ROC-AUC = 0,8859}, \texttt{Brier = 0,0763}, iterasi terbaik \texttt{321} dengan \texttt{learning\_rate = 0,03}, \texttt{num\_leaves = 15}, \texttt{max\_depth = 4}, \nolinkurl{min_child_samples = 60}) maupun \texttt{Logistic Regression L2} (\texttt{PR-AUC = 0,6428}, \texttt{C = 1,0}) mengungguli baseline \texttt{Persistence Rule} (\texttt{PR-AUC = 0,5403}) secara substansial sekitar \texttt{+0,10} PR-AUC. Menarik dicatat bahwa secara kalibrasi dan sensitivitas (\texttt{POD = 0,6371}, \texttt{Brier = 0,0763}), LightGBM unggul dalam menangkap lebih banyak kejadian lonjakan nyata, sementara \texttt{Logistic Regression L2} mempertahankan rasio \texttt{PR-AUC} yang sedikit lebih tinggi akibat hubungan persisten kuasi-linear pada rezim volatilitas baru. Tiga fitur teratas berdasarkan \textit{split gain} LightGBM adalah \nolinkurl{rvar_roll_mean_30m} (\texttt{199.553,39}), \texttt{trade\_count} (\texttt{53.666,47}), dan \nolinkurl{rvar_roll_mean_15m} (\texttt{39.740,41}), yang menegaskan dominasi klaster volatilitas historis dan intensitas perdagangan dibanding jam UTC. Uji \textit{random-label sanity check} runtuh ke \texttt{PR-AUC = 0,0280} (mendekati base rate validasi \texttt{0,0293}) dan \texttt{ROC-AUC = 0,4670}, memverifikasi tidak ada kebocoran target dalam pipeline fitur.
+Analisis hasil evaluasi ML pada Tabel \ref{tab:ml_eval}, Tabel \ref{tab:ml_cm}, dan Gambar \ref{fig:ml_eval} menghasilkan empat interpretasi utama:
+\begin{enumerate}
+  \item Keunggulan atas Baseline dan Trade-Off Probabilistik\\
+  Baik \texttt{LightGBM Classifier} (\texttt{PR-AUC = 0,6519}, \texttt{ROC-AUC = 0,8878}, \texttt{Brier = 0,0781}, iterasi terbaik \texttt{124} pada \texttt{learning\_rate = 0,05}, \texttt{num\_leaves = 31}, \texttt{max\_depth = 6}, \nolinkurl{min_child_samples = 80}) maupun \texttt{Logistic Regression L2} (\texttt{PR-AUC = 0,6534}, \texttt{C = 1,0}) melampaui baseline \texttt{Persistence Rule} (\texttt{PR-AUC = 0,5550}) sekitar \texttt{+0,10} PR-AUC. Di tengah pergeseran rezim volatilitas tinggi (\texttt{14,11\%} positif), model linier dengan regularisasi L2 mempertahankan \texttt{PR-AUC} dan \texttt{F1} (\texttt{0,6074}) sedikit lebih tinggi karena sifat autokorelasi persisten volatilitas (\textit{HAR-like linear decay}), sedangkan \texttt{LightGBM} unggul pada diskriminasi peringkat keseluruhan (\texttt{ROC-AUC = 0,8878}) serta kalibrasi probabilitas terbaik (\texttt{Brier Score = 0,0781}) sebagaimana terlihat pada kurva kalibrasi Gambar \ref{fig:ml_eval} (tengah).
+  \item Analisis Matriks Kebingungan dan Biaya Alarm Palsu\\
+  Pada ambang optimal validasi (\texttt{cutoff = 0,2340}), \texttt{LightGBM} mendeteksi \texttt{4.401} dari \texttt{7.313} kejadian lonjakan aktual (\texttt{POD = 60,18\%}) dengan \texttt{3.060} alarm palsu (\texttt{FAR = 41,01\%}, \texttt{Precision = 58,99\%}), mengurangi \texttt{388} kasus terlewat (\texttt{FN}) sekaligus memangkas \texttt{367} alarm palsu dibanding \texttt{Persistence Rule} (\texttt{TP = 4.013}, \texttt{FP = 3.427}). Karena modul ini dirancang sebagai sistem peringatan dini (\textit{early warning}), tingkat \textit{recall} di atas \texttt{60\%} dengan kalibrasi probabilitas terukur memberikan konteks risiko yang lebih informatif daripada aturan batas tunggal.
+  \item Dominasi Fitur Mikrostruktur dan Musiman Diurnal\\
+  Lima fitur dengan kontribusi \textit{split gain} tertinggi pada \texttt{LightGBM} berturut-turut adalah \nolinkurl{rvar_roll_mean_30m} (\texttt{119.464,20}), \texttt{trade\_count} (\texttt{32.494,57}), \nolinkurl{rvar_roll_mean_15m} (\texttt{28.220,92}), \texttt{hour\_sin} (\texttt{9.128,01}), dan \texttt{hour\_cos} (\texttt{7.888,76}), disusul \nolinkurl{rvar_roll_max_5m} (\texttt{3.530,03}) dan \nolinkurl{log_volume} (\texttt{1.990,45}). Temuan ini menegaskan bahwa persistensi varians 15--30 menit, intensitas frekuensi transaksi, serta siklus jam perdagangan global UTC menjadi sinyal pemicu utama lonjakan volatilitas 5 menit mendatang.
+  \item Verifikasi Bebas Kebocoran Data (Sanity Check)\\
+  Uji \textit{random-label sanity check} pada set validasi menghasilkan \texttt{PR-AUC = 0,0430} (mendekati laju dasar validasi \texttt{0,0296}) dan \texttt{ROC-AUC = 0,4805} (setara tebakan acak \texttt{0,50}), membuktikan tidak terdapat kebocoran target maupun fitur masa depan pada seluruh jalur transformasi fitur.
+\end{enumerate}
 
 \section{Verifikasi Antarmuka Web Dashboard dan Observabilitas Grafana}
-Layanan web monitoring FastAPI (\nolinkurl{http://127.0.0.1:8000}) dan dasbor observabilitas Grafana (\nolinkurl{http://127.0.0.1:3000/d/crypto-de-obs}) diverifikasi melalui \textit{headless Edge DevTools Protocol} dengan dataset multi-aset (\texttt{150} candle tersimpan dan metrik Prometheus yang ter-\textit{scrape}). Pengujian memastikan koneksi \textit{WebSocket} \nolinkurl{/ws} aktif (\nolinkurl{"Terhubung (/ws)"}), pergantian simbol \nolinkurl{BTCUSDT -> ETHUSDT -> BTCUSDT} serta sakelar tema \textit{Light/Dark} berjalan mulus, skor prediksi LightGBM tampil nyata pada kartu metrik maupun panel alarm (tangkapan visual pada Gambar \ref{fig:web_ui} menunjukkan \texttt{28,62\%}, sementara eksekusi ulang pasca-audit dengan fitur lintas aset aktif mencatat \texttt{29,95\%} / status \texttt{ML SPIKE ALERT} melampaui ambang validasi \texttt{0,2065}), serta tata letak responsif bebas \textit{horizontal overflow} di seluruh ukuran layar uji (\texttt{1280px} dengan \texttt{scrollWidth = 1265}, \texttt{820px} dengan \texttt{scrollWidth = 805}, dan seluler \texttt{375px} dengan \texttt{scrollWidth = 375}) tanpa error konsol pada aplikasi web.
+Layanan web monitoring FastAPI (\nolinkurl{http://127.0.0.1:8000}) dan dasbor observabilitas Grafana (\nolinkurl{http://127.0.0.1:3000/d/crypto-de-obs}) diverifikasi melalui \textit{headless Edge DevTools Protocol} dengan dataset multi-aset (\texttt{150} candle tersimpan dan metrik Prometheus yang ter-\textit{scrape}). Pengujian memastikan koneksi \textit{WebSocket} \nolinkurl{/ws} aktif (\nolinkurl{"Terhubung (/ws)"}), pergantian simbol \nolinkurl{BTCUSDT -> ETHUSDT -> BTCUSDT} serta sakelar tema \textit{Light/Dark} berjalan mulus, skor prediksi LightGBM tampil nyata pada kartu metrik maupun panel alarm (tangkapan visual pada Gambar \ref{fig:web_ui} menunjukkan \texttt{28,62\%}, sementara eksekusi ulang pasca-audit dengan fitur lintas aset aktif mencatat \texttt{29,95\%} / status \texttt{ML SPIKE ALERT}), serta tata letak responsif bebas \textit{horizontal overflow} di seluruh ukuran layar uji (\texttt{1280px} dengan \texttt{scrollWidth = 1265}, \texttt{820px} dengan \texttt{scrollWidth = 805}, dan seluler \texttt{375px} dengan \texttt{scrollWidth = 375}) tanpa error konsol pada aplikasi web. Selain itu, dasbor Grafana (Gambar \ref{fig:grafana_ui}) merekam telemetri Prometheus secara \textit{real-time} (\texttt{18.111} event terproses, \texttt{throughput 55,4 eps}, \texttt{0} DLQ, dan \texttt{0} \textit{late events}), sementara pengujian regresi API pasca-audit memverifikasi penegakan \textit{allowlist} simbol, batas \texttt{limit <= 500}, header keamanan HTTP, dan respons degradasi \texttt{HTTP 503} saat basis data tidak terjangkau.
 
 \begin{figure}[H]
 \centering
@@ -372,8 +428,8 @@ Layanan web monitoring FastAPI (\nolinkurl{http://127.0.0.1:8000}) dan dasbor ob
 Berdasarkan perancangan, implementasi, pengujian fungsional, dan evaluasi kuantitatif yang telah dilakukan, diperoleh kesimpulan sebagai berikut:
 \begin{enumerate}
   \item Platform \textit{event-driven streaming} kripto berhasil dibangun dengan fokus 85\% rekayasa data menggunakan Redpanda (6 partisi + DLQ), MinIO Data Lake (Snappy Parquet berpartisi Hive), PostgreSQL (6 tabel dengan \textit{upsert} idempoten), Prometheus/Grafana, serta job rekonsiliasi harian kompatibel Airflow.
-  \item Seluruh skenario rekayasa (\texttt{A--F}) maupun uji \textit{live} Binance WebSocket menunjukkan kelengkapan data \textbf{100,00\%} dan tingkat duplikasi \textbf{0,00\%}, mencakup \textit{throughput} puncak \texttt{149,94 eps} pada burst \texttt{50x} dengan \texttt{9} event rusak terisolasi ke DLQ (\texttt{6} producer + \texttt{3} consumer), pemulihan \textit{restart consumer} \texttt{7,716 detik}, serta ketahanan terhadap pemutusan paksa kontainer \texttt{PostgreSQL} selama \texttt{12 detik} via \texttt{4} kali \textit{retry backoff} dalam \texttt{21,808 detik} tanpa menjatuhkan event valid ke DLQ.
-  \item Komponen ML 15\% (\texttt{LightGBM Classifier}) yang dilatih dengan \texttt{21} fitur kausal bebas kebocoran mampu mengungguli baseline \texttt{Persistence Rule} (\texttt{PR-AUC 0,6409} vs \texttt{0,5403}; \texttt{ROC-AUC 0,8859} vs \texttt{0,8458}; \texttt{Brier Score 0,0763}), terintegrasi langsung pada jalur inferensi per penutupan bar 1 menit, serta terverifikasi oleh \textit{random-label sanity check} (\texttt{PR-AUC 0,0280}).
+  \item Seluruh skenario rekayasa (\texttt{A--F}) maupun uji \textit{live} Binance WebSocket menunjukkan kelengkapan data \textbf{100,00\%} dan tingkat duplikasi \textbf{0,00\%}, mencakup \textit{throughput} puncak \texttt{114,65 eps} pada burst \texttt{50x} dengan \texttt{9} event rusak terisolasi ke DLQ (\texttt{6} producer + \texttt{3} consumer), pemulihan \textit{restart consumer} \texttt{7,035 detik}, serta ketahanan terhadap pemutusan paksa kontainer \texttt{PostgreSQL} selama \texttt{12 detik} via \texttt{4} kali \textit{retry backoff} dalam \texttt{23,282 detik} tanpa menjatuhkan event valid ke DLQ.
+  \item Komponen ML 15\% (\texttt{LightGBM Classifier}) yang dilatih dengan \texttt{21} fitur kausal bebas kebocoran mampu mengungguli baseline \texttt{Persistence Rule} (\texttt{PR-AUC 0,6519} vs \texttt{0,5550}; \texttt{ROC-AUC 0,8878} vs \texttt{0,8490}; \texttt{Brier Score 0,0781}), terintegrasi langsung pada jalur inferensi per penutupan bar 1 menit, serta terverifikasi oleh \textit{random-label sanity check} (\texttt{PR-AUC 0,0430}).
   \item Antarmuka pemantauan \texttt{FastAPI} + \nolinkurl{/ws} teruji bebas galat konsol dan \textit{overflow} pada resolusi \texttt{1280px}, \texttt{820px}, dan \texttt{375px}, sedangkan suite otomatis \texttt{pytest} mencapai \textbf{11/11 lulus} (\texttt{21,19 detik}) dengan cakupan kode \textbf{\texttt{81\%}} total (\texttt{95\%} pada modul fitur).
 \end{enumerate}
 
@@ -426,7 +482,7 @@ Urutan kolom fitur tetap pada \nolinkurl{src/features/microstructure_features.py
 
 \chapter{VERIFIKASI PENGUJIAN OTOMATIS (\texttt{PYTEST})}
 \thispagestyle{empty}
-Perintah eksekusi: \texttt{python -m pytest -v --cov=src --cov-report=term-missing}. Hasil akhir: \textbf{11 passed in 21,19s}, Total Coverage \textbf{81\%} (\nolinkurl{src/config.py}: 100\%, \nolinkurl{src/database/connection.py}: 100\%, \nolinkurl{src/ml/train_volatility_spike.py}: 99\%, \nolinkurl{src/streaming/aggregator.py}: 99\%, \nolinkurl{src/data/audit_klines.py}: 98\%, \nolinkurl{src/database/models.py}: 98\%, \nolinkurl{src/reconciliation/daily_reconcile.py}: 98\%, \nolinkurl{src/features/microstructure_features.py}: 95\%, \nolinkurl{src/ml/targets.py}: 93\%, \nolinkurl{src/quality/validator.py}: 92\%, \nolinkurl{src/observability/metrics.py}: 91\%, \nolinkurl{src/streaming/admin.py}: 88\%, \nolinkurl{src/streaming/consumer.py}: 87\%, \nolinkurl{src/storage/minio_lake.py}: 81\%, \nolinkurl{src/streaming/run_pipeline.py}: 79\%).
+{\raggedright Perintah eksekusi: \texttt{python -m pytest -v -{}-cov=src -{}-cov-report=term-missing}. Hasil akhir: \textbf{11 passed in 21,19s}, Total Coverage \textbf{81\%} (\nolinkurl{src/config.py}: 100\%, \nolinkurl{src/database/connection.py}: 100\%, \nolinkurl{src/ml/train_volatility_spike.py}: 99\%, \nolinkurl{src/streaming/aggregator.py}: 99\%, \nolinkurl{src/data/audit_klines.py}: 98\%, \nolinkurl{src/database/models.py}: 98\%, \nolinkurl{src/reconciliation/daily_reconcile.py}: 98\%, \nolinkurl{src/features/microstructure_features.py}: 95\%, \nolinkurl{src/ml/targets.py}: 93\%, \nolinkurl{src/quality/validator.py}: 92\%, \nolinkurl{src/observability/metrics.py}: 91\%, \nolinkurl{src/streaming/admin.py}: 88\%, \nolinkurl{src/streaming/consumer.py}: 87\%, \nolinkurl{src/storage/minio_lake.py}: 81\%, \nolinkurl{src/streaming/run_pipeline.py}: 79\%).\par}
 
 \chapter{PANDUAN EKSEKUSI ULANG EKSPERIMEN}
 \thispagestyle{empty}

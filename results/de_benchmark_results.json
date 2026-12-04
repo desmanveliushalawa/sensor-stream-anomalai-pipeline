@@ -11,21 +11,21 @@
       "duplicates_suppressed": 0,
       "completeness_pct": 100.0,
       "duplicate_rate_pct": 0.0,
-      "wall_duration_sec": 22.992,
-      "throughput_eps": 10.44,
+      "wall_duration_sec": 23.169,
+      "throughput_eps": 10.36,
       "e2e_latency": {
-        "mean_ms": 494.913,
-        "p50_ms": 375.0,
-        "p95_ms": 976.2,
-        "p99_ms": 1514.19,
-        "max_ms": 9267.0
+        "mean_ms": 551.783,
+        "p50_ms": 430.5,
+        "p95_ms": 1032.25,
+        "p99_ms": 1564.36,
+        "max_ms": 9507.0
       },
       "db_latency": {
-        "mean_ms": 24.912,
-        "p50_ms": 22.568,
-        "p95_ms": 27.889,
-        "p99_ms": 88.021,
-        "max_ms": 105.96
+        "mean_ms": 49.63,
+        "p50_ms": 28.502,
+        "p95_ms": 132.042,
+        "p99_ms": 288.743,
+        "max_ms": 331.318
       },
       "per_worker_received": [
         240
@@ -42,21 +42,21 @@
       "duplicates_suppressed": 0,
       "completeness_pct": 100.0,
       "duplicate_rate_pct": 0.0,
-      "wall_duration_sec": 17.006,
-      "throughput_eps": 70.56,
+      "wall_duration_sec": 18.02,
+      "throughput_eps": 66.59,
       "e2e_latency": {
-        "mean_ms": 544.705,
-        "p50_ms": 521.5,
-        "p95_ms": 803.0,
-        "p99_ms": 878.0,
-        "max_ms": 8949.0
+        "mean_ms": 741.183,
+        "p50_ms": 699.0,
+        "p95_ms": 1197.0,
+        "p99_ms": 1295.0,
+        "max_ms": 9891.0
       },
       "db_latency": {
-        "mean_ms": 252.093,
-        "p50_ms": 297.082,
-        "p95_ms": 365.602,
-        "p99_ms": 401.589,
-        "max_ms": 410.586
+        "mean_ms": 333.895,
+        "p50_ms": 341.876,
+        "p95_ms": 620.367,
+        "p99_ms": 669.699,
+        "max_ms": 682.032
       },
       "per_worker_received": [
         1200
@@ -73,21 +73,21 @@
       "duplicates_suppressed": 0,
       "completeness_pct": 100.0,
       "duplicate_rate_pct": 0.0,
-      "wall_duration_sec": 22.454,
-      "throughput_eps": 80.16,
+      "wall_duration_sec": 24.281,
+      "throughput_eps": 74.13,
       "e2e_latency": {
-        "mean_ms": 606.536,
-        "p50_ms": 582.0,
-        "p95_ms": 1054.3,
-        "p99_ms": 1249.59,
-        "max_ms": 9388.0
+        "mean_ms": 1544.926,
+        "p50_ms": 1485.5,
+        "p95_ms": 3241.3,
+        "p99_ms": 3770.08,
+        "max_ms": 11173.0
       },
       "db_latency": {
-        "mean_ms": 181.234,
-        "p50_ms": 146.473,
-        "p95_ms": 408.496,
-        "p99_ms": 460.309,
-        "max_ms": 473.545
+        "mean_ms": 629.807,
+        "p50_ms": 480.054,
+        "p95_ms": 1781.549,
+        "p99_ms": 1994.162,
+        "max_ms": 2048.428
       },
       "per_worker_received": [
         1200,
@@ -105,26 +105,26 @@
       "duplicates_suppressed": 0,
       "completeness_pct": 100.0,
       "duplicate_rate_pct": 0.0,
-      "wall_duration_sec": 24.03,
-      "throughput_eps": 149.94,
+      "wall_duration_sec": 31.427,
+      "throughput_eps": 114.65,
       "e2e_latency": {
-        "mean_ms": 4193.605,
-        "p50_ms": 3448.0,
-        "p95_ms": 8993.0,
-        "p99_ms": 10028.0,
-        "max_ms": 19569.0
+        "mean_ms": 6893.664,
+        "p50_ms": 5924.0,
+        "p95_ms": 15185.05,
+        "p99_ms": 16022.0,
+        "max_ms": 26820.0
       },
       "db_latency": {
-        "mean_ms": 429.024,
-        "p50_ms": 353.197,
-        "p95_ms": 876.23,
-        "p99_ms": 921.455,
-        "max_ms": 925.73
+        "mean_ms": 780.899,
+        "p50_ms": 581.906,
+        "p95_ms": 1633.448,
+        "p99_ms": 1726.997,
+        "max_ms": 1733.658
       },
       "per_worker_received": [
-        1947,
-        1656,
-        0
+        2100,
+        0,
+        1503
       ]
     }
   ],
@@ -136,7 +136,7 @@
     "db_unique_rows": 1200,
     "duplicates_suppressed": 0,
     "completeness_pct": 100.0,
-    "recovery_duration_sec": 7.716
+    "recovery_duration_sec": 7.035
   },
   "scenario_f_db_outage": {
     "scenario": "F_DB_Outage_Recovery",
@@ -146,11 +146,11 @@
     "db_retry_count": 4,
     "dlq_routed_during_outage": 0,
     "completeness_pct": 100.0,
-    "total_recovery_sec": 21.808
+    "total_recovery_sec": 23.282
   },
   "batch_reconciliation_sample": {
-    "window_start_utc": "2026-12-03T19:25:00+00:00",
-    "window_end_utc": "2026-12-03T21:25:00+00:00",
+    "window_start_utc": "2026-12-03T23:52:00+00:00",
+    "window_end_utc": "2026-12-04T01:52:00+00:00",
     "symbols": {
       "BTCUSDT": {
         "expected_bars": 120,
