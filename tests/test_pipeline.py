@@ -91,6 +91,20 @@ def test_schema_contract_and_data_quality_rules():
     })
     assert not bad_ok and bad_err is not None
 
+    inf_ok, _, _ = validate_trade_payload({
+        "event_id": 1003, "symbol": "BTCUSDT", "price": float("inf"),
+        "quantity": 0.0021, "is_buyer_maker": False,
+        "event_time_ms": 1735689601234, "ingestion_time_ms": 1735689601300,
+    })
+    assert not inf_ok
+
+    nan_ok, _, _ = validate_trade_payload({
+        "event_id": 1004, "symbol": "BTCUSDT", "price": 95000.0,
+        "quantity": float("nan"), "is_buyer_maker": False,
+        "event_time_ms": 1735689601234, "ingestion_time_ms": 1735689601300,
+    })
+    assert not nan_ok
+
     bar_ok, errs = validate_minute_bar({
         "symbol": "BTCUSDT", "open": 100.0, "high": 105.0, "low": 98.0, "close": 102.0,
         "volume": 10.0, "trade_count": 5,
@@ -227,13 +241,30 @@ def test_db_idempotency_and_fastapi_websocket(tmp_path, monkeypatch):
     with TestClient(web_app_module.app) as client:
         home_resp = client.get("/")
         assert home_resp.status_code == 200
+        assert home_resp.headers.get("X-Content-Type-Options") == "nosniff"
+        assert home_resp.headers.get("X-Frame-Options") == "DENY"
         assert "Crypto Streaming Data Platform & Volatility Monitor" in home_resp.text
         assert client.get("/health").json()["minute_bars_count"] == 1
         snap = client.get("/api/snapshot?symbol=BTCUSDT").json()
         assert snap["latest"]["close"] == 95050.0
+        assert client.get("/api/snapshot?symbol=DOGEUSDT").status_code == 400
+        assert client.get("/api/snapshot?symbol=BTCUSDT&limit=9999").status_code == 422
         with client.websocket_connect("/ws") as ws:
             ws_payload = ws.receive_json()
             assert ws_payload["symbol"] == "BTCUSDT" and len(ws_payload["history"]) == 1
+
+    # Simulasikan kegagalan koneksi DB pada /health agar merespons 503 tanpa leak stack trace
+    class _BrokenSession:
+        def query(self, *_a):
+            raise OperationalError("SELECT 1", {}, Exception("down"))
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(web_app_module, "SessionLocal", lambda: _BrokenSession())
+    with TestClient(web_app_module.app) as client:
+        h503 = client.get("/health")
+        assert h503.status_code == 503 and h503.json()["database_connected"] is False
 
     test_engine.dispose()
 
@@ -476,6 +507,14 @@ def test_consumer_processing_dlq_ml_scoring_and_db_retry(tmp_path, monkeypatch):
     assert stats["bars_finalized"] == 2
     assert stats["db_retries"] == 1
     assert len(dlq_produced) == 2
+
+    # Uji hidrasi cold-start & cross-asset scoring pada consumer baru
+    c2 = consumer_module.CryptoStreamConsumer(worker_id=2, db_url=db_url, enable_minio=False)
+    assert len(c2.bar_buffers.get("BTCUSDT", [])) == 2
+    c2.consumer = _FakeConsumer({})
+    c2.consumer.get_watermark_offsets = lambda tp, timeout=0.2, cached=False: (0, 10)
+    c2._update_consumer_lag([_FakeMsg(b"{}", 0, 4)])
+    c2.db_engine.dispose()
 
 
 def test_admin_audit_and_ml_metric_helpers():

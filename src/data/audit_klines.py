@@ -64,7 +64,7 @@ def run_audit_and_prepare(days: int = HISTORY_DAYS) -> dict:
 
     for sym in SYMBOLS:
         pq_path = RAW_DIR / f"{sym}_1m_{days}d.parquet"
-        df = duckdb.sql(f"SELECT * FROM read_parquet('{pq_path.as_posix()}') ORDER BY open_time_ms").df()
+        df = duckdb.read_parquet(str(pq_path)).order("open_time_ms").df()
         df["open_time_utc"] = pd.to_datetime(df["open_time_ms"], unit="ms", utc=True)
 
         rep = audit_symbol_dataframe(df, sym)

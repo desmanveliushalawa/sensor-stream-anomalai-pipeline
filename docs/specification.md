@@ -16,7 +16,7 @@
 - **Rule-Based Monitoring:**
   - Lonjakan volume: `volume > 3 × rolling_median_30m`
   - Tekanan aliran ekstrem: $|I_t| > 0{,}70$
-  - Keterlambatan antrean: `consumer_lag > 5.000 event`
+  - Pemantauan antrean: metrik `crypto_consumer_lag_events` per *group/topic* via Redpanda *cached high-watermark* (`get_watermark_offsets(..., cached=True)`).
 
 ---
 

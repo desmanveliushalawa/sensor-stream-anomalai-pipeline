@@ -38,14 +38,14 @@ Binance Spot WebSocket (wss://data-stream.binance.vision/stream) / Replay MinIO 
 ### 2. Eksperimen Rekayasa Data (Skenario A–F pada Docker Live)
 | Skenario | Event Valid | DLQ / Dup | Completeness | Throughput | E2E p50 / p95 (ms) | Catatan |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **A** (`1 consumer`, Replay `1x`) | `240` | `0 / 0` | `100,00%` | `10,47 eps` | `365,5 / 1.024,2` | Baseline latensi rendah (`db p50 = 19,94 ms`) |
-| **B** (`1 consumer`, Replay `10x`) | `1.200` | `0 / 0` | `100,00%` | `70,64 eps` | `469,0 / 720,0` | Stabil pada burst 10x |
-| **C** (`2 consumers`, Replay `10x`) | `1.800` | `0 / 0` | `100,00%` | `81,33 eps` | `543,0 / 931,0` | `db p50` turun dari `238,99 ms` ke `127,87 ms` |
-| **D** (`3 consumers`, Replay `50x`) | `3.600` | `6 / 0` | `100,00%` | `171,80 eps` | `2.808,5 / 7.275,0` | 6 pesan korup terisolasi ke DLQ |
-| **E** (*Consumer Restart*) | `1.200` | `0 / 0` | `100,00%` | — | Recov `7,369 s` | `500 + 700` event pulih tanpa duplikasi |
-| **F** (*PostgreSQL Down 12s*) | `900` | `0 / 0` | `100,00%` | — | Total `21,080 s` | `4` retry backoff, `0` pesan hilang ke DLQ |
+| **A** (`1 consumer`, Replay `1x`) | `240` | `0 / 0` | `100,00%` | `10,44 eps` | `375,0 / 976,2` | Baseline latensi rendah (`db p50 = 22,57 ms`) |
+| **B** (`1 consumer`, Replay `10x`) | `1.200` | `0 / 0` | `100,00%` | `70,56 eps` | `521,5 / 803,0` | Stabil pada burst 10x |
+| **C** (`2 consumers`, Replay `10x`) | `1.800` | `0 / 0` | `100,00%` | `80,16 eps` | `582,0 / 1.054,3` | `db p50` turun dari `297,08 ms` ke `146,47 ms` |
+| **D** (`3 consumers`, Replay `50x`) | `3.600` | `9 / 0` | `100,00%` | `149,94 eps` | `3.448,0 / 8.993,0` | `6` DLQ producer + `3` DLQ consumer terisolasi |
+| **E** (*Consumer Restart*) | `1.200` | `0 / 0` | `100,00%` | — | Recov `7,716 s` | `500 + 700` event pulih tanpa duplikasi |
+| **F** (*PostgreSQL Down 12s*) | `900` | `0 / 0` | `100,00%` | — | Total `21,808 s` | `4` retry backoff, `0` pesan hilang ke DLQ |
 
-- **Uji Live Binance WebSocket:** `60/60` event `@aggTrade` nyata tersimpan end-to-end ke PostgreSQL & MinIO (`278` objek Parquet terpartisi Hive).
+- **Uji Live Binance WebSocket:** `60/60` event `@aggTrade` nyata tersimpan end-to-end ke PostgreSQL & MinIO (`538` objek Parquet terpartisi Hive).
 
 ### 3. Komponen ML (15%): Deteksi Dini Lonjakan Volatilitas 5-Menit (`BTCUSDT`)
 Split kronologis `60% / 20% / 20%` (`Train = 155.499`, `Val = 51.833`, `Test = 51.824`) dengan `PURGE_GAP = 5` menit dan kontrak 21 fitur kausal tunggal (`de_vol_v1.0.0`):
@@ -73,7 +73,7 @@ docker compose up -d postgres redpanda minio prometheus grafana
 python -m src.data.fetch_binance_klines --days 180
 python -m src.data.audit_klines
 
-# 4. Latih model komponen ML
+# 4. Latih model komponen ML (menghasilkan lgbm_vol_spike_5m.txt serta baseline .joblib lokal)
 python -m src.ml.train_volatility_spike
 
 # 5. Jalankan eksperimen benchmarking A-F & rekonsiliasi

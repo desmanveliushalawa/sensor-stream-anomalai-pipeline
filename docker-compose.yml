@@ -3,9 +3,9 @@ services:
     image: postgres:16-alpine
     container_name: crypto_postgres
     environment:
-      POSTGRES_USER: crypto_user
-      POSTGRES_PASSWORD: crypto_pass
-      POSTGRES_DB: crypto_stream
+      POSTGRES_USER: ${POSTGRES_USER:-crypto_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-crypto_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-crypto_stream}
     ports:
       - "5433:5432"
     volumes:
@@ -51,8 +51,8 @@ services:
     container_name: crypto_minio
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin123
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
     ports:
       - "19000:9000"
       - "19001:9001"
@@ -81,8 +81,8 @@ services:
     image: grafana/grafana:11.3.0
     container_name: crypto_grafana
     environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin123
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin123}
       GF_USERS_ALLOW_SIGN_UP: "false"
     ports:
       - "3000:3000"
@@ -102,10 +102,10 @@ services:
         condition: service_healthy
     environment:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://crypto_user:crypto_pass@postgres:5432/airflow
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-crypto_user}:${POSTGRES_PASSWORD:-crypto_pass}@postgres:5432/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
-      AIRFLOW__WEBSERVER__SECRET_KEY: "crypto-stream-dev-key"
-      AIRFLOW_CRYPTO_DB_URL: postgresql+psycopg2://crypto_user:crypto_pass@postgres:5432/crypto_stream
+      AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:-crypto-stream-dev-key}
+      AIRFLOW_CRYPTO_DB_URL: postgresql+psycopg2://${POSTGRES_USER:-crypto_user}:${POSTGRES_PASSWORD:-crypto_pass}@postgres:5432/crypto_stream
       PYTHONPATH: /opt/airflow/project
     ports:
       - "8080:8080"

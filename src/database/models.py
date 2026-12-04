@@ -102,8 +102,8 @@ class DataQualityResult(Base):
     __tablename__ = "data_quality_results"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    check_time_utc = Column(DateTime(timezone=True), default=utcnow)
-    symbol = Column(String(16), nullable=False)
+    check_time_utc = Column(DateTime(timezone=True), default=utcnow, index=True)
+    symbol = Column(String(16), nullable=False, index=True)
     scope = Column(String(32), nullable=False)  # streaming_window / batch_reconcile
     events_received = Column(Integer, nullable=False)
     events_valid_stored = Column(Integer, nullable=False)
@@ -122,7 +122,7 @@ class LateEvent(Base):
     __tablename__ = "late_events"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    symbol = Column(String(16), nullable=False)
+    symbol = Column(String(16), nullable=False, index=True)
     trade_id = Column(BigInteger, nullable=False)
     event_time_ms = Column(BigInteger, nullable=False)
     window_start = Column(DateTime(timezone=True), nullable=False)
@@ -130,7 +130,7 @@ class LateEvent(Base):
     lateness_ms = Column(BigInteger, nullable=False)
     price = Column(Float, nullable=False)
     quantity = Column(Float, nullable=False)
-    recorded_at_utc = Column(DateTime(timezone=True), default=utcnow)
+    recorded_at_utc = Column(DateTime(timezone=True), default=utcnow, index=True)
 
 
 class PipelineIncident(Base):
@@ -139,7 +139,7 @@ class PipelineIncident(Base):
     __tablename__ = "pipeline_incidents"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    occurred_at_utc = Column(DateTime(timezone=True), default=utcnow)
+    occurred_at_utc = Column(DateTime(timezone=True), default=utcnow, index=True)
     severity = Column(String(16), nullable=False)  # INFO / WARN / CRITICAL
     component = Column(String(32), nullable=False)
     symbol = Column(String(16), nullable=True)

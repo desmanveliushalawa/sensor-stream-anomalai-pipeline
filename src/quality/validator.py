@@ -4,6 +4,7 @@ Memisahkan error skema/payload permanen (menuju DLQ) dari anomali pasar yang sah
 """
 
 from datetime import datetime
+import math
 from typing import Any
 
 import pandas as pd
@@ -21,6 +22,13 @@ class TradeEventSchema(BaseModel):
     is_buyer_maker: bool
     event_time_ms: int = Field(..., gt=0)
     ingestion_time_ms: int = Field(..., gt=0)
+
+    @field_validator("price", "quantity")
+    @classmethod
+    def must_be_finite_positive(cls, v: float) -> float:
+        if not math.isfinite(v) or v <= 0.0:
+            raise ValueError("nilai numerik wajib berhingga dan > 0")
+        return v
 
     @field_validator("symbol")
     @classmethod

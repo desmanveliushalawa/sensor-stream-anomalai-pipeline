@@ -8,13 +8,16 @@ import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import desc
+
+from src.config import SYMBOLS
 
 from src.database.connection import SessionLocal, engine
 from src.database.models import (
@@ -26,13 +29,30 @@ from src.database.models import (
     StreamMetric,
 )
 
+logger = logging.getLogger(__name__)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    try:
+        Base.metadata.create_all(bind=engine)
+    except Exception as exc:
+        logger.warning("Inisialisasi tabel DB saat startup dilewati (%s).", type(exc).__name__)
     yield
 
 
 app = FastAPI(title="Real-Time Crypto Streaming Data Platform", version="1.0.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
 WEB_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = WEB_DIR / "templates"
 STATIC_DIR = WEB_DIR / "static"
@@ -65,7 +85,7 @@ def fetch_latest_snapshot(symbol: str = "BTCUSDT", limit: int = 30) -> dict[str,
         bars_rev = list(reversed(bars))
         metrics_map = {m.window_start: m for m in metrics}
         latest_bar = bars[0] if bars else None
-        latest_m = metrics[0] if metrics else None
+        latest_m = metrics_map.get(latest_bar.window_start) if latest_bar else (metrics[0] if metrics else None)
 
         history = []
         for b in bars_rev:
@@ -136,13 +156,21 @@ def health_check():
     try:
         cnt = db.query(MinuteBar).count()
         return {"status": "healthy", "database_connected": True, "minute_bars_count": cnt}
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "unhealthy", "database_connected": False})
     finally:
         db.close()
 
 
 @app.get("/api/snapshot")
-def get_snapshot(symbol: str = "BTCUSDT", limit: int = 30):
-    return JSONResponse(fetch_latest_snapshot(symbol=symbol.upper(), limit=limit))
+def get_snapshot(
+    symbol: str = "BTCUSDT",
+    limit: int = Query(default=30, ge=1, le=500),
+):
+    sym = symbol.strip().upper()
+    if sym not in SYMBOLS:
+        raise HTTPException(status_code=400, detail=f"Simbol tidak didukung: {sym}")
+    return JSONResponse(fetch_latest_snapshot(symbol=sym, limit=limit))
 
 
 @app.websocket("/ws")
@@ -151,10 +179,14 @@ async def websocket_endpoint(websocket: WebSocket):
     current_symbol = "BTCUSDT"
     try:
         while True:
-            await websocket.send_json(fetch_latest_snapshot(symbol=current_symbol, limit=30))
+            try:
+                snap = fetch_latest_snapshot(symbol=current_symbol, limit=30)
+            except Exception as exc:
+                snap = {"error": f"Database tidak terjangkau ({type(exc).__name__})", "symbol": current_symbol, "history": []}
+            await websocket.send_json(snap)
             try:
                 msg = await asyncio.wait_for(websocket.receive_text(), timeout=2.0)
-                if msg.strip().upper() in ("BTCUSDT", "ETHUSDT", "SOLUSDT"):
+                if msg.strip().upper() in SYMBOLS:
                     current_symbol = msg.strip().upper()
             except asyncio.TimeoutError:
                 pass

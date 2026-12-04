@@ -19,7 +19,7 @@ import logging
 import time
 from typing import Any
 
-from confluent_kafka import Consumer, KafkaError, Producer
+from confluent_kafka import Consumer, KafkaError, Producer, TopicPartition
 import numpy as np
 import pandas as pd
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
@@ -189,6 +189,15 @@ class CryptoStreamConsumer:
         })
 
         hist_df = pd.DataFrame(list(buf))
+        if sym == "BTCUSDT" and len(hist_df) > 0:
+            for aux_sym, col_name in (("ETHUSDT", "eth_rvar_1m"), ("SOLUSDT", "sol_rvar_1m")):
+                aux_buf = self.bar_buffers.get(aux_sym)
+                if aux_buf:
+                    aux_map = {r["open_time_utc"]: r["rvar_1m"] for r in aux_buf}
+                    hist_df[col_name] = hist_df["open_time_utc"].map(aux_map).fillna(0.0)
+                else:
+                    hist_df[col_name] = 0.0
+
         vol_med_30 = float(hist_df["volume"].tail(30).median()) if len(hist_df) > 0 else 0.0
         rvar_5m = float(hist_df["rvar_1m"].tail(5).sum())
         rule_vol_spike = bool(len(hist_df) >= 5 and bar["volume"] > 3.0 * vol_med_30 and vol_med_30 > 0)
@@ -232,8 +241,8 @@ class CryptoStreamConsumer:
                 dups = len(trade_rows) - inserted
                 if dups > 0:
                     self.stats["duplicates_suppressed"] += dups
-                    for tr in trade_rows:
-                        DUPLICATE_EVENTS.labels(symbol=tr["symbol"]).inc()
+                    # Atribusi penghitung duplikasi secara proporsional tanpa melebih-lebihkan total batch
+                    DUPLICATE_EVENTS.labels(symbol=trade_rows[0]["symbol"]).inc(dups)
                 self.stats["events_valid_stored"] += inserted
 
                 for lr in late_recs:
@@ -327,11 +336,35 @@ class CryptoStreamConsumer:
             except (OperationalError, SQLAlchemyError) as exc:
                 session.rollback()
                 self.stats["db_retries"] += 1
-                logger.warning("Worker-%d DB tidak terjangkau (%s). Retry dalam %.1fs...", self.worker_id, exc, backoff)
+                err_short = f"{type(exc).__name__}: {str(exc).splitlines()[0][:160]}"
+                logger.warning("Worker-%d DB tidak terjangkau (%s). Retry dalam %.1fs...", self.worker_id, err_short, backoff)
                 time.sleep(backoff)
                 backoff = min(5.0, backoff * 1.5)
             finally:
                 session.close()
+
+    def _update_consumer_lag(self, msgs: list[Any]) -> None:
+        """Menghitung perkiraan consumer lag dari offset terakhir per partisi Redpanda."""
+        if not msgs or not hasattr(self.consumer, "get_watermark_offsets"):
+            return
+        latest_offsets: dict[int, int] = {}
+        for m in msgs:
+            if m.error() is None:
+                part = m.partition()
+                off = m.offset()
+                if part not in latest_offsets or off > latest_offsets[part]:
+                    latest_offsets[part] = off
+        total_lag = 0
+        for part, cur_off in latest_offsets.items():
+            try:
+                _low, high = self.consumer.get_watermark_offsets(
+                    TopicPartition(TOPIC_TRADES_RAW, part), cached=True
+                )
+                if high >= 0:
+                    total_lag += max(0, high - (cur_off + 1))
+            except Exception:
+                continue
+        CONSUMER_LAG.labels(group=self.group_id, topic=TOPIC_TRADES_RAW).set(total_lag)
 
     def run_for(
         self,
@@ -403,7 +436,12 @@ class CryptoStreamConsumer:
 
                 if trade_rows or bars_batch or late_batch:
                     self._persist_batch_with_retry(trade_rows, bars_batch, late_batch)
-                self.consumer.commit(asynchronous=False)
+                if processed_msgs > 0:
+                    try:
+                        self.consumer.commit(asynchronous=False)
+                    except Exception as exc:
+                        logger.debug("Commit offset dilewati: %s", exc)
+                self._update_consumer_lag(msgs)
                 self.producer.poll(0)
 
                 if max_messages is not None and processed_msgs >= max_messages:
@@ -440,6 +478,10 @@ class CryptoStreamConsumer:
             finally:
                 sess.close()
         finally:
+            try:
+                self.producer.flush(5)
+            except Exception:
+                pass
             self.consumer.close()
             self.db_engine.dispose()
 

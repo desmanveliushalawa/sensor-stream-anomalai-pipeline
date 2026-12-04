@@ -66,11 +66,11 @@ def fetch_symbol_klines(symbol: str, days: int, end_dt_utc: datetime) -> pd.Data
         cur += step_ms
 
     rows: list[list] = []
-    session = requests.Session()
-    with ThreadPoolExecutor(max_workers=10) as pool:
-        futs = [pool.submit(_fetch_chunk, session, symbol, s, e) for s, e in windows]
-        for fut in as_completed(futs):
-            rows.extend(fut.result())
+    with requests.Session() as session:
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            futs = [pool.submit(_fetch_chunk, session, symbol, s, e) for s, e in windows]
+            for fut in as_completed(futs):
+                rows.extend(fut.result())
 
     if not rows:
         raise RuntimeError(f"Tidak ada data yang diterima untuk {symbol}")

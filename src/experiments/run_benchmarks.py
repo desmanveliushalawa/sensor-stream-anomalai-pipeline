@@ -46,9 +46,6 @@ logger = logging.getLogger(__name__)
 
 def _prepare_multi_symbol_replay() -> str:
     """Menyiapkan sample Parquet multi-simbol (BTC/ETH/SOL) di MinIO untuk uji 6 partisi."""
-    aligned_pq = PROCESSED_DIR / "crypto_1m_aligned.parquet"
-    df_btc = pd.read_parquet(aligned_pq).tail(600).copy()
-    # Bangun sample multi-simbol dari parquet mentah masing-masing aset agar 3 simbol hadir nyata
     from src.config import HISTORY_DAYS, RAW_DIR
     parts = []
     for sym in SYMBOLS:
@@ -89,6 +86,7 @@ def run_single_scenario(
     replay_obj: str,
     db_engine,
     inject_invalid_every: int | None = None,
+    inject_consumer_dlq: int = 0,
 ) -> dict[str, Any]:
     """Menjalankan satu skenario benchmark end-to-end Redpanda -> Consumer -> MinIO & PostgreSQL."""
     _reset_test_tables(db_engine)
@@ -108,6 +106,14 @@ def run_single_scenario(
             max_events=max_events,
             inject_invalid_every=inject_invalid_every,
         )
+        for idx in range(inject_consumer_dlq):
+            producer.producer.produce(
+                TOPIC_TRADES_RAW,
+                key=b"BTCUSDT",
+                value=f"{{corrupt_json_{idx}".encode("utf-8"),
+            )
+        if inject_consumer_dlq > 0:
+            producer.producer.flush(5)
         cons_stats = [f.result() for f in cons_futs]
     wall_s = time.perf_counter() - t0
 
@@ -233,7 +239,7 @@ def run_all_benchmarks() -> dict[str, Any]:
     res_a = run_single_scenario("A_1Cons_1x", n_consumers=1, speed=1.0, max_events=240, replay_obj=replay_obj, db_engine=db_engine)
     res_b = run_single_scenario("B_1Cons_10x", n_consumers=1, speed=10.0, max_events=1200, replay_obj=replay_obj, db_engine=db_engine)
     res_c = run_single_scenario("C_2Cons_10x", n_consumers=2, speed=10.0, max_events=1800, replay_obj=replay_obj, db_engine=db_engine)
-    res_d = run_single_scenario("D_3Cons_50x", n_consumers=3, speed=50.0, max_events=3600, replay_obj=replay_obj, db_engine=db_engine, inject_invalid_every=600)
+    res_d = run_single_scenario("D_3Cons_50x", n_consumers=3, speed=50.0, max_events=3600, replay_obj=replay_obj, db_engine=db_engine, inject_invalid_every=600, inject_consumer_dlq=3)
     res_e = run_scenario_e_restart(replay_obj, db_engine)
     res_f = run_scenario_f_db_outage(replay_obj, db_engine, outage_seconds=12)
 
