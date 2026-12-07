@@ -581,7 +581,7 @@
               <div class="meter-track" aria-hidden="true">
                 <div id="ml-meter-fill" class="meter-fill"></div>
               </div>
-              <div class="kpi-sub tabular" id="ml-meter-caption">Skor: - (Cutoff Alarm: 0.2065)</div>
+              <div class="kpi-sub tabular" id="ml-meter-caption">Skor: - (Cutoff Alarm: 0.2340)</div>
             </div>
           </article>
 
@@ -912,7 +912,8 @@
         const pct = prob !== null && prob !== undefined ? Math.max(0, Math.min(100, prob * 100)) : 0;
         meterFill.style.width = pct.toFixed(1) + "%";
         meterFill.className = "meter-fill" + (latest.pred_vol_spike_5m ? " danger" : "");
-        $("ml-meter-caption").textContent = "Skor: " + (prob !== null && prob !== undefined ? prob.toFixed(4) : "-") + " (Cutoff Alarm: 0.2065)";
+        const cutoffVal = latest.ml_cutoff !== null && latest.ml_cutoff !== undefined ? Number(latest.ml_cutoff).toFixed(4) : "0.2340";
+        $("ml-meter-caption").textContent = "Skor: " + (prob !== null && prob !== undefined ? prob.toFixed(4) : "-") + " (Cutoff Alarm: " + cutoffVal + ")";
 
         $("dq-completeness").textContent = quality.completeness_pct !== null && quality.completeness_pct !== undefined ? fmtNum(quality.completeness_pct, 3) + "%" : "-";
         $("dq-dup").textContent = quality.duplicate_rate_pct !== null && quality.duplicate_rate_pct !== undefined ? fmtNum(quality.duplicate_rate_pct, 4) + "%" : "-";

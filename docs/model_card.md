@@ -1,7 +1,7 @@
 # Model Card — Binary 5-Minute Volatility Spike Early Warning (`lgbm_vol_spike_5m_v1.0.0`)
 
 ## 1. Identitas & Peran dalam Arsitektur
-- **Nama Model:** `lgbm_vol_spike_5m_v1.0.0` (Komponen Analitik 15% dalam Platform Streaming Data Engineering Kripto).
+- **Nama Model:** `lgbm_vol_spike_5m_v1.0.0` (Modul Analitik Pendukung dalam Platform Streaming Data Engineering Kripto).
 - **Tujuan Operasional:** Memberikan skor peringatan dini (*early warning score*) setiap penutupan candle 1-menit mengenai probabilitas terjadinya lonjakan *realized variance* 5 menit ke depan pada `BTCUSDT`.
 - **Pendekatan:** Klasifikasi biner dengan target $Y_{t,5}^{\text{vol}} = \mathbb{1}(\text{RVAR}_{t,5} > Q_{0.95}^{\text{train}})$, di mana $\text{RVAR}_{t,5} = \sum_{i=1}^{5} r_{t+i}^2$ dan ambang $Q_{0.95}^{\text{train}} = 4.951515 \times 10^{-6}$ dikunci mutlak dari himpunan latih.
 
@@ -21,7 +21,8 @@
 | `Logistic_Regression_L2` ($C=1.0$) | 0.6534 | 0.8833 | 0.6074 | 0.6062 | 0.6086 | 0.4362 | 0.0787 |
 | `LightGBM_Classifier` (best_iter=124) | 0.6519 | 0.8878 | 0.5958 | 0.5899 | 0.6018 | 0.4243 | 0.0781 |
 
-- **Konfigurasi Terbaik LightGBM:** `learning_rate=0.05`, `num_leaves=31`, `max_depth=6`, `min_child_samples=80`, `best_iteration=124`, cutoff F1 test = `0.2340`.
+- **Konfigurasi Terbaik LightGBM:** `learning_rate=0.05`, `num_leaves=31`, `max_depth=6`, `min_child_samples=80`, `best_iteration=124`, cutoff F1 validasi = `0.2340`.
+- **Perbandingan Statistik Antar-Model:** `Logistic_Regression_L2` menghasilkan `PR-AUC`, `F1`, `POD`, `FAR`, dan `CSI` tertinggi, sedangkan `LightGBM_Classifier` menghasilkan `ROC-AUC` tertinggi dan `Brier Score` terendah; uji *Moving Block Bootstrap* 60 menit menunjukkan selisih `PR-AUC` keduanya (`0.0015`, 95% CI `[-0.0084; +0.0093]`) tidak berbeda signifikan secara statistik.
 - **Sanity Check Label Acak:** Skor LightGBM pada label acak di validasi runtuh ke `PR-AUC = 0.0430` (mendekati base rate `0.0296`) dan `ROC-AUC = 0.4805`, membuktikan tidak ada kebocoran target.
 - **3 Fitur Teratas (Gain):** `rvar_roll_mean_30m` (119.464,20), `trade_count` (32.494,57), `rvar_roll_mean_15m` (28.220,92).
 

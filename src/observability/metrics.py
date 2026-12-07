@@ -42,7 +42,7 @@ CONSUMER_LAG = Gauge(
     "Perkiraan consumer lag pada Redpanda consumer group",
     ["group", "topic"],
 )
-LATENCY_BUCKETS = (0.5, 1.0, 2.5, 5.0, 10.0, 25.0, 50.0, 100.0, 250.0, 500.0, 1000.0, 2500.0, 5000.0)
+LATENCY_BUCKETS = (0.5, 1.0, 2.5, 5.0, 10.0, 25.0, 50.0, 100.0, 250.0, 500.0, 1000.0, 2500.0, 5000.0, 10000.0, 25000.0, 60000.0)
 E2E_LATENCY_MS = Histogram(
     "crypto_e2e_latency_ms",
     "Latensi end-to-end dari ingestion broker hingga komit database (ms)",

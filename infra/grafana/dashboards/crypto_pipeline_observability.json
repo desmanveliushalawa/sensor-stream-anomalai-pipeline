@@ -10,14 +10,14 @@
       "type": "stat",
       "title": "Events Processed (Total)",
       "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
-      "targets": [{"expr": "sum(crypto_events_processed_total)", "refId": "A"}]
+      "targets": [{"expr": "sum(crypto_events_processed_total{stage=\"consumed\"})", "refId": "A"}]
     },
     {
       "id": 2,
       "type": "stat",
       "title": "Throughput (events/sec)",
       "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
-      "targets": [{"expr": "sum(rate(crypto_events_processed_total[30s]))", "refId": "A"}]
+      "targets": [{"expr": "sum(rate(crypto_events_processed_total{stage=\"consumed\"}[30s]))", "refId": "A"}]
     },
     {
       "id": 3,

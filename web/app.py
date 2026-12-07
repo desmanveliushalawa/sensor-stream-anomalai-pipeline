@@ -17,7 +17,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import desc
 
-from src.config import SYMBOLS
+from src.config import RESULTS_DIR, SYMBOLS
 
 from src.database.connection import SessionLocal, engine
 from src.database.models import (
@@ -58,6 +58,18 @@ TEMPLATES_DIR = WEB_DIR / "templates"
 STATIC_DIR = WEB_DIR / "static"
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+def _load_ml_cutoff() -> float:
+    """Membaca ambang klasifikasi ML terbaru dari artefak evaluasi (fallback 0.2340)."""
+    eval_path = RESULTS_DIR / "ml_evaluation_summary.json"
+    try:
+        if eval_path.exists():
+            meta = json.loads(eval_path.read_text(encoding="utf-8"))
+            return float(meta["test_metrics"]["LightGBM_Classifier"]["cutoff"])
+    except Exception as exc:
+        logger.debug("Fallback cutoff ML default digunakan (%s)", exc)
+    return 0.2340
 
 
 def fetch_latest_snapshot(symbol: str = "BTCUSDT", limit: int = 30) -> dict[str, Any]:
@@ -118,6 +130,7 @@ def fetch_latest_snapshot(symbol: str = "BTCUSDT", limit: int = 30) -> dict[str,
                 "rule_flow_extreme": latest_m.rule_flow_extreme if latest_m else False,
                 "prob_vol_spike_5m": round(latest_m.prob_vol_spike_5m, 4) if (latest_m and latest_m.prob_vol_spike_5m is not None) else None,
                 "pred_vol_spike_5m": latest_m.pred_vol_spike_5m if latest_m else False,
+                "ml_cutoff": round(_load_ml_cutoff(), 4),
                 "e2e_latency_ms": round(latest_m.e2e_latency_ms, 2) if (latest_m and latest_m.e2e_latency_ms is not None) else None,
             },
             "quality": {
@@ -170,7 +183,14 @@ def get_snapshot(
     sym = symbol.strip().upper()
     if sym not in SYMBOLS:
         raise HTTPException(status_code=400, detail=f"Simbol tidak didukung: {sym}")
-    return JSONResponse(fetch_latest_snapshot(symbol=sym, limit=limit))
+    try:
+        return JSONResponse(fetch_latest_snapshot(symbol=sym, limit=limit))
+    except Exception as exc:
+        logger.warning("Gagal membaca snapshot DB untuk %s (%s)", sym, type(exc).__name__)
+        return JSONResponse(
+            status_code=503,
+            content={"error": f"Database tidak terjangkau ({type(exc).__name__})", "symbol": sym},
+        )
 
 
 @app.websocket("/ws")
@@ -180,7 +200,7 @@ async def websocket_endpoint(websocket: WebSocket):
     try:
         while True:
             try:
-                snap = fetch_latest_snapshot(symbol=current_symbol, limit=30)
+                snap = await asyncio.to_thread(fetch_latest_snapshot, symbol=current_symbol, limit=30)
             except Exception as exc:
                 snap = {"error": f"Database tidak terjangkau ({type(exc).__name__})", "symbol": current_symbol, "history": []}
             await websocket.send_json(snap)

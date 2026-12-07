@@ -3,7 +3,6 @@ Validator Aturan Kualitas Data Transaksi dan Candle 1-Menit (Pydantic + Aturan D
 Memisahkan error skema/payload permanen (menuju DLQ) dari anomali pasar yang sah.
 """
 
-from datetime import datetime
 import math
 from typing import Any
 
@@ -60,13 +59,16 @@ def validate_minute_bar(bar: dict[str, Any]) -> tuple[bool, list[str]]:
     if not bar.get("symbol"):
         errors.append("symbol_null")
     for pcol in ("open", "high", "low", "close"):
-        if float(bar.get(pcol, 0.0)) <= 0.0:
+        val = float(bar.get(pcol, 0.0))
+        if not math.isfinite(val) or val <= 0.0:
             errors.append(f"{pcol}_nonpositive")
-    if float(bar.get("high", 0.0)) < max(float(bar.get("open", 0.0)), float(bar.get("close", 0.0))):
-        errors.append("high_lt_open_or_close")
-    if float(bar.get("low", 0.0)) > min(float(bar.get("open", 0.0)), float(bar.get("close", 0.0))):
-        errors.append("low_gt_open_or_close")
-    if float(bar.get("volume", -1.0)) < 0.0:
+    if not errors:
+        if float(bar["high"]) < max(float(bar["open"]), float(bar["close"])):
+            errors.append("high_lt_open_or_close")
+        if float(bar["low"]) > min(float(bar["open"]), float(bar["close"])):
+            errors.append("low_gt_open_or_close")
+    vol_val = float(bar.get("volume", -1.0))
+    if not math.isfinite(vol_val) or vol_val < 0.0:
         errors.append("volume_negative")
     if int(bar.get("trade_count", -1)) < 0:
         errors.append("trade_count_negative")

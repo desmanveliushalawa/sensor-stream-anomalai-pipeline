@@ -4,7 +4,7 @@ setup:
 	pip install -r requirements.txt
 
 infra-up:
-	docker compose up -d
+	docker compose up -d postgres redpanda minio prometheus grafana
 
 infra-down:
 	docker compose down

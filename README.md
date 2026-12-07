@@ -1,7 +1,7 @@
 # Real-Time Crypto Streaming Data Platform & Short-Term Volatility Spike Detection
 
-> **Judul Akademis:** *Pengembangan Pipeline Event-Driven Streaming untuk Akuisisi, Pemrosesan, Penyimpanan, Monitoring, dan Deteksi Dini Lonjakan Volatilitas Data Transaksi Kripto Real-Time*  
-> **Fokus Arsitektur:** **85% Data Engineering** (Event-Driven Streaming, Data Lake, Idempotent Serving Store, Event-Time Watermark, Data Quality SLA, Batch Reconciliation, Observability) + **15% Machine Learning Terukur** (*5-Minute Future Volatility Spike Early Warning*)
+> **Judul Akademis:** *Pengembangan Platform Event-Driven Streaming untuk Pengolahan Data Transaksi Kripto Real-Time dan Deteksi Lonjakan Volatilitas*  
+> **Fokus Arsitektur:** Berfokus utama pada rekayasa data (*Event-Driven Streaming, Data Lake, Idempotent Serving Store, Event-Time Watermark, Data Quality SLA, Batch Reconciliation, Observability*) dengan *Machine Learning* sebagai modul analitik pendukung (*5-Minute Future Volatility Spike Early Warning*)
 
 **Tim Pengembang (Program Studi Sains Data, ITERA — 2026):**
 - Desman Velius Halawa (`123450114`)
@@ -47,7 +47,7 @@ Binance Spot WebSocket (wss://data-stream.binance.vision/stream) / Replay MinIO 
 
 - **Uji Live Binance WebSocket:** `60/60` event `@aggTrade` nyata tersimpan end-to-end ke PostgreSQL & MinIO (`538` objek Parquet terpartisi Hive).
 
-### 3. Komponen ML (15%): Deteksi Dini Lonjakan Volatilitas 5-Menit (`BTCUSDT`)
+### 3. Modul Analitik ML Pendukung: Deteksi Lonjakan Volatilitas 5-Menit (`BTCUSDT`)
 Split kronologis `60% / 20% / 20%` (`Train = 155.499`, `Val = 51.833`, `Test = 51.824`) dengan `PURGE_GAP = 5` menit dan kontrak 21 fitur kausal tunggal (`de_vol_v1.0.0`):
 
 | Model | PR-AUC | ROC-AUC | F1 | POD (Recall) | CSI | Brier Score |
@@ -56,7 +56,8 @@ Split kronologis `60% / 20% / 20%` (`Train = 155.499`, `Val = 51.833`, `Test = 5
 | `Logistic_Regression_L2` | `0,6534` | `0,8833` | `0,6074` | `0,6086` | `0,4362` | `0,0787` |
 | `LightGBM_Classifier` | `0,6519` | `0,8878` | `0,5958` | `0,6018` | `0,4243` | `0,0781` |
 
-- *Random-Label Sanity Check:* `val PR-AUC = 0,0430` (vs base rate `0,0296`), `ROC-AUC = 0,4805` (bebas *data leakage*).
+- `Logistic_Regression_L2` unggul pada `PR-AUC`, `F1`, `POD`, `FAR`, dan `CSI`, sedangkan `LightGBM_Classifier` unggul pada `ROC-AUC` dan `Brier Score`; selisih `PR-AUC` keduanya (`0,0015`, 95% CI *Moving Block Bootstrap* `[-0,0084; +0,0093]`) tidak berbeda signifikan secara statistik.
+- *Random-Label Sanity Check:* `val PR-AUC = 0,0430` (vs base rate `0,0296`), `ROC-AUC = 0,4805` (tidak menunjukkan indikasi *data leakage*).
 
 ---
 

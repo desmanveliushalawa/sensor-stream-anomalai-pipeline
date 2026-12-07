@@ -4,7 +4,6 @@ Menggunakan micro-batch buffering (flush per N event atau T detik) untuk
 mencegah small-files problem saat replay 50x maupun streaming live.
 """
 
-from datetime import datetime, timezone
 import io
 import logging
 import time
@@ -89,13 +88,24 @@ class BronzeParquetWriter:
             out_df.to_parquet(buf, index=False, compression="snappy")
             data_bytes = buf.getvalue()
             obj_name = f"bronze/trades/date={p_date}/symbol={sym}/hour={p_hour}/part-{uuid.uuid4().hex[:12]}.parquet"
-            self.client.put_object(
-                self.bucket,
-                obj_name,
-                io.BytesIO(data_bytes),
-                length=len(data_bytes),
-                content_type="application/octet-stream",
-            )
+            backoff = 0.25
+            for attempt in range(3):
+                try:
+                    self.client.put_object(
+                        self.bucket,
+                        obj_name,
+                        io.BytesIO(data_bytes),
+                        length=len(data_bytes),
+                        content_type="application/octet-stream",
+                    )
+                    break
+                except Exception as exc:
+                    if attempt == 2:
+                        logger.error("MinIO flush gagal setelah 3 percobaan (%s): %s", obj_name, exc)
+                        raise
+                    logger.warning("MinIO put_object transien (%s), retry %.2fs...", type(exc).__name__, backoff)
+                    time.sleep(backoff)
+                    backoff *= 2.0
             written += len(out_df)
 
         self.buffer.clear()

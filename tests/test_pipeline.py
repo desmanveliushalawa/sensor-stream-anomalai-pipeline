@@ -247,6 +247,7 @@ def test_db_idempotency_and_fastapi_websocket(tmp_path, monkeypatch):
         assert client.get("/health").json()["minute_bars_count"] == 1
         snap = client.get("/api/snapshot?symbol=BTCUSDT").json()
         assert snap["latest"]["close"] == 95050.0
+        assert isinstance(snap["latest"]["ml_cutoff"], float) and 0.0 < snap["latest"]["ml_cutoff"] < 1.0
         assert client.get("/api/snapshot?symbol=DOGEUSDT").status_code == 400
         assert client.get("/api/snapshot?symbol=BTCUSDT&limit=9999").status_code == 422
         with client.websocket_connect("/ws") as ws:
@@ -265,6 +266,8 @@ def test_db_idempotency_and_fastapi_websocket(tmp_path, monkeypatch):
     with TestClient(web_app_module.app) as client:
         h503 = client.get("/health")
         assert h503.status_code == 503 and h503.json()["database_connected"] is False
+        s503 = client.get("/api/snapshot?symbol=BTCUSDT")
+        assert s503.status_code == 503 and "error" in s503.json()
 
     test_engine.dispose()
 
@@ -679,3 +682,200 @@ def test_fetch_audit_ml_training_and_pipeline_orchestrator(tmp_path, monkeypatch
     monkeypatch.setattr(admin_module, "AdminClient", _FakeAdminReset)
     admin_module.reset_topic("crypto.trades.raw.v1", "127.0.0.1:19092")
     assert deleted_topics == ["crypto.trades.raw.v1"]
+
+
+def test_aggregator_empty_past_window_late_and_bounded_history():
+    """Memastikan late event pada jendela kosong lampau tidak merusak last_close dan histori terbatas."""
+    agg = MinuteBarAggregator(grace_seconds=5, max_finalized_history=3)
+    base_ms = int(datetime(2026, 2, 1, 12, 0, 0, tzinfo=timezone.utc).timestamp() * 1000)
+
+    # Dorong watermark melewati 5 menit sehingga jendela menit-0 (yang kosong) telah lewat
+    for m in range(1, 6):
+        agg.process_event({
+            "event_id": m, "symbol": "BTCUSDT", "price": 95000.0 + m * 10.0, "quantity": 0.5,
+            "is_buyer_maker": False, "event_time_ms": base_ms + m * 60_000 + 10_000,
+            "ingestion_time_ms": base_ms + m * 60_000 + 10_100,
+        })
+
+    assert len(agg.finalized_bars) <= 3
+    prev_close = agg.last_close_by_symbol["BTCUSDT"]
+
+    # Event terlambat datang untuk menit-0 yang sebelumnya kosong -> harus ditandai late tanpa ubah last_close
+    emitted, late = agg.process_event({
+        "event_id": 999, "symbol": "BTCUSDT", "price": 80000.0, "quantity": 1.0,
+        "is_buyer_maker": True, "event_time_ms": base_ms + 5_000, "ingestion_time_ms": base_ms + 310_000,
+    })
+    assert emitted == []
+    assert late is not None and late["trade_id"] == 999 and late["lateness_ms"] >= 0
+    assert agg.last_close_by_symbol["BTCUSDT"] == prev_close
+
+
+def test_validator_nonfinite_bar_minio_retry_and_dotenv(tmp_path, monkeypatch):
+    """Menguji penolakan NaN/Inf pada bar, retry upload MinIO, serta pemuatan .env tanpa menimpa env shell."""
+    ok_nan, errs_nan = validate_minute_bar({
+        "symbol": "BTCUSDT", "open": float("nan"), "high": 105.0, "low": 98.0, "close": 102.0,
+        "volume": float("inf"), "trade_count": 5,
+        "window_start": datetime(2026, 1, 1, 0, 0, tzinfo=timezone.utc),
+        "window_end": datetime(2026, 1, 1, 0, 1, tzinfo=timezone.utc),
+    })
+    assert not ok_nan and "open_nonpositive" in errs_nan and "volume_negative" in errs_nan
+
+    attempts = {"n": 0}
+    stored: dict[str, bytes] = {}
+
+    class _FlakyMinio:
+        def bucket_exists(self, _b: str) -> bool:
+            return True
+
+        def put_object(self, b: str, key: str, data: io.BytesIO, length: int, content_type: str = "") -> None:
+            attempts["n"] += 1
+            if attempts["n"] == 1:
+                raise RuntimeError("transient network reset")
+            stored[f"{b}/{key}"] = data.read(length)
+
+    monkeypatch.setattr("src.storage.minio_lake.time.sleep", lambda _s: None)
+    writer = BronzeParquetWriter(client=_FlakyMinio(), bucket="crypto-lake", flush_batch_size=1, flush_interval_sec=60.0)
+    t0 = int(datetime(2026, 2, 1, 15, 0, 0, tzinfo=timezone.utc).timestamp() * 1000)
+    assert writer.append({"symbol": "BTCUSDT", "event_time_ms": t0, "price": 95000.0, "quantity": 0.1}) == 1
+    assert attempts["n"] == 2 and len(stored) == 1
+
+    # Uji pemuatan .env tanpa menimpa variabel lingkungan yang sudah ditetapkan
+    from src.config import _load_dotenv
+    env_file = tmp_path / ".env"
+    env_file.write_text("# comment\nPSD_TEST_NEW=alpha\nPSD_TEST_KEEP=from_file\n", encoding="utf-8")
+    monkeypatch.delenv("PSD_TEST_NEW", raising=False)
+    monkeypatch.setenv("PSD_TEST_KEEP", "from_shell")
+    _load_dotenv(env_file)
+    assert os.environ["PSD_TEST_NEW"] == "alpha"
+    assert os.environ["PSD_TEST_KEEP"] == "from_shell"
+
+
+def test_consumer_commit_retry_atomicity_and_cross_asset_db_fallback(tmp_path, monkeypatch):
+    """Memastikan retry pasca-gagal commit tidak menggandakan buffer/Kafka hilir & fallback cross-asset DB bekerja."""
+    db_path = tmp_path / "retry_atomic.db"
+    db_url = f"sqlite:///{db_path.as_posix()}"
+    produced_topics: list[str] = []
+
+    class _NoopConsumer:
+        def __init__(self, _cfg):
+            pass
+
+        def subscribe(self, _t):
+            pass
+
+        def close(self):
+            pass
+
+    class _RecProducer:
+        def __init__(self, _cfg):
+            pass
+
+        def produce(self, topic, key=None, value=None):
+            produced_topics.append(topic)
+
+        def poll(self, _t):
+            return 0
+
+        def flush(self, _t):
+            return 0
+
+    monkeypatch.setattr(consumer_module, "Consumer", _NoopConsumer)
+    monkeypatch.setattr(consumer_module, "Producer", _RecProducer)
+    monkeypatch.setattr(consumer_module.time, "sleep", lambda _s: None)
+
+    c = consumer_module.CryptoStreamConsumer(worker_id=1, db_url=db_url, enable_minio=False)
+
+    # Pre-simpan bar ETHUSDT di DB (simulasi diproses oleh worker consumer lain)
+    win_s = datetime(2026, 2, 1, 10, 0, tzinfo=timezone.utc)
+    sess_seed = c.Session()
+    upsert_minute_bar(sess_seed, {
+        "symbol": "ETHUSDT", "window_start": win_s, "window_end": win_s + timedelta(minutes=1),
+        "open": 2700.0, "high": 2710.0, "low": 2690.0, "close": 2705.0,
+        "volume": 50.0, "trade_count": 20, "buy_volume": 30.0, "sell_volume": 20.0,
+        "vwap": 2702.0, "imbalance": 0.2, "realized_var_1m": 4.2e-6,
+    })
+    sess_seed.commit()
+    sess_seed.close()
+
+    # Bungkus Session agar commit() pertama gagal sekali (simulasi koneksi terputus saat commit)
+    real_session_factory = c.Session
+    commit_calls = {"n": 0}
+
+    def _flaky_commit_session():
+        sess = real_session_factory()
+        orig_commit = sess.commit
+
+        def _commit_once_fail():
+            commit_calls["n"] += 1
+            if commit_calls["n"] == 1:
+                raise OperationalError("COMMIT", {}, Exception("commit dropped"))
+            return orig_commit()
+
+        sess.commit = _commit_once_fail
+        return sess
+
+    c.Session = _flaky_commit_session
+    btc_bar = {
+        "symbol": "BTCUSDT", "window_start": win_s, "window_end": win_s + timedelta(minutes=1),
+        "open": 95000.0, "high": 95100.0, "low": 94950.0, "close": 95050.0,
+        "volume": 10.0, "trade_count": 15, "buy_volume": 6.0, "sell_volume": 4.0,
+        "vwap": 95020.0, "imbalance": 0.2, "realized_var_1m": 1.1e-6,
+        "last_ingestion_ms": int(win_s.timestamp() * 1000) + 1000,
+    }
+    c._persist_batch_with_retry([], [btc_bar], [])
+
+    assert commit_calls["n"] == 2
+    assert c.stats["db_retries"] == 1
+    assert c.stats["bars_finalized"] == 1
+    assert len(c.bar_buffers["BTCUSDT"]) == 1
+    assert produced_topics.count(consumer_module.TOPIC_BARS_1M) == 1
+    assert produced_topics.count(consumer_module.TOPIC_METRICS_1M) == 1
+    c.db_engine.dispose()
+
+
+def test_producer_live_malformed_ws_routes_to_dlq_without_disconnect(monkeypatch):
+    """Memastikan pesan WebSocket rusak dikirim ke DLQ tanpa memutus koneksi live."""
+    import asyncio
+
+    produced: list[tuple[str, bytes, bytes]] = []
+    connect_calls = {"n": 0}
+
+    class _FakeProd:
+        def __init__(self, _cfg):
+            pass
+
+        def produce(self, topic, key=None, value=None):
+            produced.append((topic, key, value))
+
+        def poll(self, _t):
+            return 0
+
+        def flush(self, _t):
+            return 0
+
+    t0_ms = int(datetime(2026, 2, 1, 10, 0, 0, tzinfo=timezone.utc).timestamp() * 1000)
+    ws_frames = [
+        "{not-valid-json",
+        json.dumps({"data": {"a": 5001, "s": "BTCUSDT", "p": "96000.5", "q": "0.15", "m": False, "T": t0_ms}}),
+    ]
+
+    class _FakeWS:
+        async def __aenter__(self):
+            connect_calls["n"] += 1
+            return self
+
+        async def __aexit__(self, *_a):
+            return False
+
+        async def recv(self):
+            return ws_frames.pop(0)
+
+    monkeypatch.setattr(producer_module, "Producer", _FakeProd)
+    monkeypatch.setattr(producer_module.websockets, "connect", lambda *_a, **_k: _FakeWS())
+
+    prod = TradeStreamProducer(bootstrap_servers="127.0.0.1:19092")
+    sent = asyncio.run(prod.run_live(max_events=1))
+    assert sent == 1
+    assert connect_calls["n"] == 1  # Tidak reconnect meski ada frame rusak
+    assert any(t == TOPIC_TRADES_DLQ for t, _k, _v in produced)
+    assert any(t == TOPIC_TRADES_RAW for t, _k, _v in produced)

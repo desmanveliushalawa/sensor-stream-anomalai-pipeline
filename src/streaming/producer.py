@@ -11,12 +11,10 @@ import asyncio
 import json
 import logging
 import random
-import signal
 import time
 from typing import Any
 
 from confluent_kafka import Producer
-import pandas as pd
 import websockets
 
 from src.config import (
@@ -87,18 +85,33 @@ class TradeStreamProducer:
                     while self._running:
                         raw_txt = await asyncio.wait_for(ws.recv(), timeout=HEARTBEAT_TIMEOUT_SECONDS)
                         now_ms = int(time.time() * 1000)
-                        wrapper = json.loads(raw_txt)
-                        d = wrapper.get("data", wrapper)
-                        payload = {
-                            "schema_version": SCHEMA_VERSION,
-                            "event_id": int(d["a"]),
-                            "symbol": str(d["s"]).upper(),
-                            "price": float(d["p"]),
-                            "quantity": float(d["q"]),
-                            "is_buyer_maker": bool(d["m"]),
-                            "event_time_ms": int(d["T"]),
-                            "ingestion_time_ms": now_ms,
-                        }
+                        try:
+                            wrapper = json.loads(raw_txt)
+                            d = wrapper.get("data", wrapper) if isinstance(wrapper, dict) else {}
+                            payload = {
+                                "schema_version": SCHEMA_VERSION,
+                                "event_id": int(d["a"]),
+                                "symbol": str(d["s"]).upper(),
+                                "price": float(d["p"]),
+                                "quantity": float(d["q"]),
+                                "is_buyer_maker": bool(d["m"]),
+                                "event_time_ms": int(d["T"]),
+                                "ingestion_time_ms": now_ms,
+                            }
+                        except (json.JSONDecodeError, KeyError, TypeError, ValueError) as parse_exc:
+                            dlq_msg = {
+                                "raw_message": str(raw_txt)[:512],
+                                "error": f"ws_payload_error:{parse_exc}",
+                                "dlq_time_ms": now_ms,
+                            }
+                            self.producer.produce(
+                                TOPIC_TRADES_DLQ,
+                                key=b"UNKNOWN",
+                                value=json.dumps(dlq_msg).encode("utf-8"),
+                            )
+                            DLQ_EVENTS.labels(reason="ws_payload_error").inc()
+                            self.producer.poll(0)
+                            continue
                         if self._publish_raw_or_dlq(payload):
                             sent_count += 1
                         if max_events is not None and sent_count >= max_events:

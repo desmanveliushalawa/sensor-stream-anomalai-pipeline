@@ -4,6 +4,7 @@ Menangani transaksi berurutan maupun out-of-order, memfinalisasi bar setelah wat
 melewati window_end + grace_ms, serta mencatat event terlambat (late events) secara eksplisit.
 """
 
+from collections import OrderedDict
 from datetime import datetime, timezone
 import math
 from typing import Any
@@ -14,10 +15,11 @@ from src.config import EPSILON, WINDOW_GRACE_SECONDS
 class MinuteBarAggregator:
     """Aggregator event-time per simbol menggunakan tumbling window 60.000 ms."""
 
-    def __init__(self, grace_seconds: int = WINDOW_GRACE_SECONDS):
+    def __init__(self, grace_seconds: int = WINDOW_GRACE_SECONDS, max_finalized_history: int = 2000):
         self.grace_ms = grace_seconds * 1000
+        self.max_finalized_history = max_finalized_history
         self.windows: dict[tuple[str, int], dict[str, Any]] = {}
-        self.finalized_bars: dict[tuple[str, int], dict[str, Any]] = {}
+        self.finalized_bars: OrderedDict[tuple[str, int], dict[str, Any]] = OrderedDict()
         self.last_close_by_symbol: dict[str, float] = {}
         self.max_event_time_ms: dict[str, int] = {}
 
@@ -41,22 +43,23 @@ class MinuteBarAggregator:
         watermark_ms = cur_max - self.grace_ms
 
         win_start = self._window_start_ms(ev_ms)
+        win_end = win_start + 60_000
         key = (sym, win_start)
 
-        # Jika jendela sudah ditutup (melewati watermark), catat sebagai late event!
-        if key in self.finalized_bars:
+        # Jika jendela sudah ditutup atau sudah melewati watermark (termasuk jendela kosong lampau), catat sebagai late event!
+        if key in self.finalized_bars or win_end <= watermark_ms:
             late_rec = {
                 "symbol": sym,
                 "trade_id": int(event["event_id"]),
                 "event_time_ms": ev_ms,
                 "window_start": datetime.fromtimestamp(win_start / 1000.0, tz=timezone.utc),
                 "watermark_ms": watermark_ms,
-                "lateness_ms": max(0, (win_start + 60_000 + self.grace_ms) - ev_ms) if ev_ms < watermark_ms else 0,
+                "lateness_ms": max(0, cur_max - win_end),
                 "price": price,
                 "quantity": qty,
             }
-            # Tetap naikkan penghitung keterlambatan bar tanpa diam-diam menghilangkan audit
-            self.finalized_bars[key]["late_event_count"] += 1
+            if key in self.finalized_bars:
+                self.finalized_bars[key]["late_event_count"] += 1
             return [], late_rec
 
         if key not in self.windows:
@@ -143,5 +146,7 @@ class MinuteBarAggregator:
                     "bar_finalized_ms": int(datetime.now(timezone.utc).timestamp() * 1000),
                 }
                 self.finalized_bars[(sym, win_start)] = bar
+                if len(self.finalized_bars) > self.max_finalized_history:
+                    self.finalized_bars.popitem(last=False)
                 emitted.append(bar)
         return emitted

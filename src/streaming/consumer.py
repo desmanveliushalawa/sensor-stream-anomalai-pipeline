@@ -122,8 +122,8 @@ class CryptoStreamConsumer:
             "late_events": 0,
             "bars_finalized": 0,
             "db_retries": 0,
-            "e2e_latencies_ms": [],
-            "db_latencies_ms": [],
+            "e2e_latencies_ms": deque(maxlen=5000),
+            "db_latencies_ms": deque(maxlen=5000),
         }
 
     def stop(self) -> None:
@@ -171,10 +171,9 @@ class CryptoStreamConsumer:
         self.stats["dlq_routed"] += 1
         DLQ_EVENTS.labels(reason=reason).inc()
 
-    def _score_ml_and_rules(self, bar: dict[str, Any]) -> dict[str, Any]:
-        sym = bar["symbol"]
-        buf = self.bar_buffers.setdefault(sym, deque(maxlen=60))
-        buf.append({
+    @staticmethod
+    def _build_bar_buffer_entry(bar: dict[str, Any]) -> dict[str, Any]:
+        return {
             "open_time_utc": bar["window_start"],
             "open": bar["open"],
             "high": bar["high"],
@@ -186,14 +185,53 @@ class CryptoStreamConsumer:
             "vwap": bar["vwap"],
             "tfi": bar["imbalance"],
             "rvar_1m": bar["realized_var_1m"],
-        })
+        }
 
-        hist_df = pd.DataFrame(list(buf))
+    def _score_ml_and_rules(
+        self,
+        bar: dict[str, Any],
+        staged_bars: dict[str, list[dict[str, Any]]] | None = None,
+        session: Any = None,
+        commit_to_buffer: bool = True,
+    ) -> dict[str, Any]:
+        sym = bar["symbol"]
+        entry = self._build_bar_buffer_entry(bar)
+        if commit_to_buffer:
+            buf = self.bar_buffers.setdefault(sym, deque(maxlen=60))
+            buf.append(entry)
+            rows_for_sym = list(buf)
+        else:
+            existing = list(self.bar_buffers.get(sym, ()))
+            staged = list((staged_bars or {}).get(sym, ()))
+            rows_for_sym = (existing + staged + [entry])[-60:]
+
+        hist_df = pd.DataFrame(rows_for_sym)
         if sym == "BTCUSDT" and len(hist_df) > 0:
             for aux_sym, col_name in (("ETHUSDT", "eth_rvar_1m"), ("SOLUSDT", "sol_rvar_1m")):
-                aux_buf = self.bar_buffers.get(aux_sym)
-                if aux_buf:
-                    aux_map = {r["open_time_utc"]: r["rvar_1m"] for r in aux_buf}
+                aux_map: dict[Any, float] = {}
+                for r in self.bar_buffers.get(aux_sym, ()):
+                    aux_map[r["open_time_utc"]] = r["rvar_1m"]
+                for r in (staged_bars or {}).get(aux_sym, ()):
+                    aux_map[r["open_time_utc"]] = r["rvar_1m"]
+
+                # Fallback query ke DB jika aset lintas-simbol diproses oleh worker consumer lain
+                if session is not None:
+                    missing_ts = [ts for ts in hist_df["open_time_utc"] if ts not in aux_map]
+                    if missing_ts:
+                        try:
+                            db_aux = (
+                                session.query(MinuteBar.window_start, MinuteBar.realized_var_1m)
+                                .filter(MinuteBar.symbol == aux_sym, MinuteBar.window_start.in_(missing_ts))
+                                .all()
+                            )
+                            for ws, rv in db_aux:
+                                aux_map[ws] = float(rv)
+                                if ws.tzinfo is None:
+                                    aux_map[ws.replace(tzinfo=timezone.utc)] = float(rv)
+                        except Exception as exc:
+                            logger.debug("Fallback cross-asset DB untuk %s dilewati: %s", aux_sym, exc)
+
+                if aux_map:
                     hist_df[col_name] = hist_df["open_time_utc"].map(aux_map).fillna(0.0)
                 else:
                     hist_df[col_name] = 0.0
@@ -210,7 +248,8 @@ class CryptoStreamConsumer:
                 x_vec = extract_online_feature_vector(hist_df)
                 prob_spike = float(self.ml_booster.predict(x_vec.values)[0])
                 pred_spike = bool(prob_spike >= self.ml_cutoff)
-            except Exception:
+            except Exception as exc:
+                logger.warning("Worker-%d inferensi ML gagal (%s)", self.worker_id, exc)
                 prob_spike = None
 
         return {
@@ -231,19 +270,18 @@ class CryptoStreamConsumer:
         """
         Menyimpan batch ke PostgreSQL dengan retry/backoff bila terjadi error infrastruktur transien.
         Tidak membuang pesan valid ke DLQ saat DB sedang down!
+        Efek samping buffer lokal dan publish Kafka hilir hanya dieksekusi setelah commit DB berhasil.
         """
         backoff = 0.5
         while self._running:
             session = self.Session()
             t_db0 = time.perf_counter()
+            staged_bars: dict[str, list[dict[str, Any]]] = {}
+            pending_produces: list[tuple[str, bytes, bytes]] = []
+            pending_bar_e2e: list[tuple[str, float]] = []
             try:
                 inserted = upsert_raw_trades(session, trade_rows)
                 dups = len(trade_rows) - inserted
-                if dups > 0:
-                    self.stats["duplicates_suppressed"] += dups
-                    # Atribusi penghitung duplikasi secara proporsional tanpa melebih-lebihkan total batch
-                    DUPLICATE_EVENTS.labels(symbol=trade_rows[0]["symbol"]).inc(dups)
-                self.stats["events_valid_stored"] += inserted
 
                 for lr in late_recs:
                     session.add(LateEvent(**lr))
@@ -262,7 +300,14 @@ class CryptoStreamConsumer:
                     bar_db = {k: v for k, v in bar.items() if k != "last_ingestion_ms"}
                     upsert_minute_bar(session, bar_db)
 
-                    analytics = self._score_ml_and_rules(bar)
+                    analytics = self._score_ml_and_rules(
+                        bar,
+                        staged_bars=staged_bars,
+                        session=session,
+                        commit_to_buffer=False,
+                    )
+                    staged_bars.setdefault(bar["symbol"], []).append(self._build_bar_buffer_entry(bar))
+
                     now_ms = int(time.time() * 1000)
                     db_ms = (time.perf_counter() - t_db0) * 1000.0
                     e2e_ms = float(max(0, now_ms - int(bar.get("last_ingestion_ms", now_ms))))
@@ -283,22 +328,23 @@ class CryptoStreamConsumer:
                     }
                     upsert_stream_metric(session, metric_row)
 
-                    # Publish turunan ke topik bars, metrics, dan alerts di Redpanda
+                    # Antrekan pesan topik hilir; baru dikirim ke Redpanda setelah commit DB sukses
                     bar_json = {
                         **{k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in bar_db.items()}
                     }
-                    self.producer.produce(TOPIC_BARS_1M, key=bar["symbol"].encode(), value=json.dumps(bar_json).encode())
-                    self.producer.produce(
+                    sym_key = bar["symbol"].encode()
+                    pending_produces.append((TOPIC_BARS_1M, sym_key, json.dumps(bar_json).encode()))
+                    pending_produces.append((
                         TOPIC_METRICS_1M,
-                        key=bar["symbol"].encode(),
-                        value=json.dumps({
+                        sym_key,
+                        json.dumps({
                             "symbol": bar["symbol"],
                             "window_start": bar["window_start"].isoformat(),
                             "vwap": bar["vwap"],
                             "imbalance": bar["imbalance"],
                             **analytics,
                         }).encode(),
-                    )
+                    ))
                     if analytics["rule_volume_spike"] or analytics["pred_vol_spike_5m"]:
                         alert = {
                             "symbol": bar["symbol"],
@@ -307,7 +353,7 @@ class CryptoStreamConsumer:
                             "pred_vol_spike_5m": analytics["pred_vol_spike_5m"],
                             "prob_vol_spike_5m": analytics["prob_vol_spike_5m"],
                         }
-                        self.producer.produce(TOPIC_ALERTS, key=bar["symbol"].encode(), value=json.dumps(alert).encode())
+                        pending_produces.append((TOPIC_ALERTS, sym_key, json.dumps(alert).encode()))
                         session.add(PipelineIncident(
                             severity="WARN",
                             component="alert_engine",
@@ -316,11 +362,26 @@ class CryptoStreamConsumer:
                             metadata_json=json.dumps(alert),
                         ))
 
-                    self.stats["bars_finalized"] += 1
-                    self.stats["e2e_latencies_ms"].append(e2e_ms)
-                    E2E_LATENCY_MS.labels(symbol=bar["symbol"]).observe(e2e_ms)
+                    pending_bar_e2e.append((bar["symbol"], e2e_ms))
 
                 session.commit()
+
+                # Setelah commit DB sukses: sinkronkan buffer lokal, kirim pesan hilir, dan perbarui statistik
+                for sym, entries in staged_bars.items():
+                    buf = self.bar_buffers.setdefault(sym, deque(maxlen=60))
+                    buf.extend(entries)
+                for topic, key_b, val_b in pending_produces:
+                    self.producer.produce(topic, key=key_b, value=val_b)
+
+                if dups > 0:
+                    self.stats["duplicates_suppressed"] += dups
+                    DUPLICATE_EVENTS.labels(symbol=trade_rows[0]["symbol"]).inc(dups)
+                self.stats["events_valid_stored"] += inserted
+                self.stats["bars_finalized"] += len(pending_bar_e2e)
+                for sym, e2e_ms in pending_bar_e2e:
+                    self.stats["e2e_latencies_ms"].append(e2e_ms)
+                    E2E_LATENCY_MS.labels(symbol=sym).observe(e2e_ms)
+
                 db_total_ms = (time.perf_counter() - t_db0) * 1000.0
                 self.stats["db_latencies_ms"].append(db_total_ms)
                 DB_WRITE_LATENCY_MS.labels(table="batch_upsert").observe(db_total_ms)

@@ -1,7 +1,7 @@
 # Spesifikasi Sistem: Platform Streaming Data Kripto & Deteksi Lonjakan Volatilitas
 
-> **Judul Akademis:** Pengembangan Pipeline Event-Driven Streaming untuk Akuisisi, Pemrosesan, Penyimpanan, Monitoring, dan Deteksi Dini Lonjakan Volatilitas Data Transaksi Kripto Real-Time  
-> **Komposisi Proyek:** 85% Data Engineering (*Event-Driven Streaming, Data Lake, Batch Reconciliation, Data Quality, Observability*) + 15% Komponen ML Terukur (*Short-Term Volatility Spike Detection*)  
+> **Judul Akademis:** Pengembangan Platform Event-Driven Streaming untuk Pengolahan Data Transaksi Kripto Real-Time dan Deteksi Lonjakan Volatilitas  
+> **Fokus Sistem:** Berfokus utama pada rekayasa data (*Event-Driven Streaming, Data Lake, Batch Reconciliation, Data Quality, Observability*) dengan *Machine Learning* sebagai modul analitik pendukung (*Short-Term Volatility Spike Detection*)  
 > **Tim Pengembang:** Desman Velius Halawa (123450114), Vania Claresta (123450029), Zahra Putri Salsabilla (123450026)
 
 ---
@@ -20,7 +20,7 @@
 
 ---
 
-## 2. Satu Komponen Machine Learning (15% Porsi Sains Data)
+## 2. Modul Analitik Machine Learning Pendukung
 
 - **Tugas Tunggal:** Klasifikasi prediktif **Future Volatility Spike ($h=5$ menit)** untuk `BTCUSDT`:
   $$Y_{t,5}^{\text{vol}} = \mathbf{1}\bigl(\text{RVAR}_{t,5} > Q_{0{,}95}^{\text{train}}(\text{RVAR}_{\cdot,5})\bigr)$$
@@ -32,7 +32,7 @@
 
 ---
 
-## 3. Event-Time, Data Quality, & Protokol Eksperimen Sistem (85% Porsi DE)
+## 3. Event-Time, Data Quality, & Protokol Eksperimen Rekayasa Data
 
 - **Event-Time & Watermark:** Tumbling window `[mm:00, mm+1:00)` + grace period `5 detik` (`watermark = window_end + 5s`). Event melewati watermark ditulis ke tabel PostgreSQL `late_events` tanpa memodifikasi bar yang sudah final.
 - **Aturan Data Quality (Target SLA Layanan):**

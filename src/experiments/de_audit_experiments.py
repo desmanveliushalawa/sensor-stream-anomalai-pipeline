@@ -105,7 +105,7 @@ def run_streaming_reconciliation_audit(db_engine) -> dict[str, Any]:
     obj_name = "replay/recon_streaming_120m.parquet"
     seed_replay_sample_to_minio(str(local_pq), object_name=obj_name)
 
-    # Alirkan seluruh 360 event (120 bar x 3 simbol) melalui Redpanda -> Consumer -> PostgreSQL
+    # Alirkan seluruh bar (120 bar x 3 simbol x 4 sub-trade = 1.440 event) melalui Redpanda -> Consumer -> PostgreSQL
     group_id = f"recon-audit-{int(time.time() * 1000)}"
     consumer = CryptoStreamConsumer(worker_id=1, group_id=group_id)
     producer = TradeStreamProducer()
@@ -114,7 +114,7 @@ def run_streaming_reconciliation_audit(db_engine) -> dict[str, Any]:
     with ThreadPoolExecutor(max_workers=2) as pool:
         f_cons = pool.submit(consumer.run_for, 8.0, None)
         time.sleep(2.0)
-        prod_res = producer.run_replay_from_minio(object_name=obj_name, speed=50.0, max_events=len(stream_df))
+        prod_res = producer.run_replay_from_minio(object_name=obj_name, speed=50.0, max_events=len(stream_df) * 4)
         cons_res = f_cons.result()
 
     Session = sessionmaker(autocommit=False, autoflush=False, bind=db_engine)
